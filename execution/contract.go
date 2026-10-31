@@ -4,6 +4,7 @@ package execution
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/DevilGenius/airgate-sdk/metering"
@@ -11,6 +12,11 @@ import (
 )
 
 const ContractVersion = 1
+
+// ErrNotImplemented means Describe cannot provide the execution contract.
+// It does not represent a connection failure, invalid description, or an
+// unsupported individual request. Callers may detect it with errors.Is.
+var ErrNotImplemented = errors.New("execution contract not implemented")
 
 // Template describes implemented interfaces, not a model catalog or pricing.
 type Template struct {
@@ -21,8 +27,13 @@ type Template struct {
 
 type Endpoint struct {
 	protocol.Interface
-	MeterScheme  string `json:"meter_scheme"`
-	MeterVersion int    `json:"meter_version"`
+	// Optional native JSON/HTTP ingress: POST object with model/stream fields,
+	// JSON or SSE output. Paths identify wire formats, never provider endpoints.
+	// Other wire envelopes require a separate ingress implementation.
+	HTTPPaths    []string              `json:"http_paths,omitempty"`
+	Capabilities protocol.Capabilities `json:"capabilities"`
+	MeterScheme  string                `json:"meter_scheme"`
+	MeterVersion int                   `json:"meter_version"`
 	// Capability only; Core still authorizes each continuation and its budget.
 	CommittedContinuation bool `json:"committed_continuation,omitempty"`
 }
@@ -38,6 +49,8 @@ type Account struct {
 	Platform    string
 	Type        string
 	Credentials map[string]string
+	// Core-resolved account egress. Providers must not silently bypass it.
+	ProxyURL string
 }
 
 // Request identifies exactly one permitted upstream attempt.
@@ -48,9 +61,12 @@ type Request struct {
 	AdapterVersion string
 	Account        Account
 	Model          string
-	Deadline       time.Time
-	Input          protocol.Input
-	Continuation   *Continuation
+	// Optional Core-resolved connection endpoint. Empty uses the platform's
+	// configured endpoint; it is not a protocol name or routing identity.
+	Endpoint     string
+	Deadline     time.Time
+	Input        protocol.Input
+	Continuation *Continuation
 }
 
 type Evidence string

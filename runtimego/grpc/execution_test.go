@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"testing"
 	"time"
@@ -13,7 +14,9 @@ import (
 	"github.com/DevilGenius/airgate-sdk/protocol"
 	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 )
 
@@ -36,7 +39,9 @@ func executionTestClient(t *testing.T, executor execution.Executor) *ExecutionCl
 	t.Helper()
 	listener := bufconn.Listen(1 << 20)
 	server := grpc.NewServer(grpc.MaxRecvMsgSize(PluginGRPCMaxMessageBytes))
-	pb.RegisterExecutionServiceServer(server, &ExecutionServer{Executor: executor})
+	if executor != nil {
+		pb.RegisterExecutionServiceServer(server, &ExecutionServer{Executor: executor})
+	}
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(func() { server.Stop(); _ = listener.Close() })
 	conn, err := grpc.NewClient("passthrough:///execution", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
@@ -49,6 +54,51 @@ func executionTestClient(t *testing.T, executor execution.Executor) *ExecutionCl
 	return NewExecutionClient(conn)
 }
 
+type describeErrorExecutor struct {
+	wireExecutor
+	err error
+}
+
+func (e describeErrorExecutor) Describe(context.Context) (execution.Description, error) {
+	return execution.Description{}, e.err
+}
+
+func TestExecutionDescribeErrorBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		executor    execution.Executor
+		unsupported bool
+		code        codes.Code
+	}{
+		{"missing service", nil, true, codes.Unknown},
+		{"contract error", describeErrorExecutor{err: fmt.Errorf("provider: %w", execution.ErrNotImplemented)}, true, codes.Unknown},
+		{"connection failure", describeErrorExecutor{err: status.Error(codes.Unavailable, "offline")}, false, codes.Unavailable},
+		{"deadline", describeErrorExecutor{err: status.Error(codes.DeadlineExceeded, "timeout")}, false, codes.DeadlineExceeded},
+		{"invalid description", describeErrorExecutor{}, false, codes.Unknown},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := executionTestClient(t, tc.executor)
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_, err := client.Describe(ctx)
+			if err == nil || errors.Is(err, execution.ErrNotImplemented) != tc.unsupported {
+				t.Fatalf("unexpected error classification: %v", err)
+			}
+			if status.Code(err) != tc.code {
+				t.Fatalf("error code = %v, want %v", status.Code(err), tc.code)
+			}
+		})
+	}
+}
+
+func TestExecutionDescribeWithoutClient(t *testing.T) {
+	for _, client := range []*ExecutionClient{nil, {}} {
+		if _, err := client.Describe(context.Background()); !errors.Is(err, execution.ErrNotImplemented) {
+			t.Fatalf("expected contract error, got %v", err)
+		}
+	}
+}
+
 func wireRequest() execution.Request {
 	return execution.Request{Interface: protocol.Interface{Protocol: "test", Operation: "generate", Transport: "http"}, Deadline: time.Now().Add(time.Minute), Input: protocol.Input{Native: &protocol.RawRequest{Body: []byte(`{"model":"test"}`)}}}
 }
@@ -56,8 +106,9 @@ func wireRequest() execution.Request {
 func TestExecutionTransportNativeAndUsage(t *testing.T) {
 	body := bytes.Repeat([]byte("x"), executionChunkLimit+17)
 	req := wireRequest()
+	req.Input.Native.Headers = map[string]string{"provider-version": "v1"}
 	client := executionTestClient(t, wireExecutor{run: func(ctx context.Context, got execution.Request, sink execution.Sink) (execution.Result, error) {
-		if got.Input.Native == nil || !bytes.Equal(got.Input.Native.Body, req.Input.Native.Body) {
+		if got.Input.Native == nil || !bytes.Equal(got.Input.Native.Body, req.Input.Native.Body) || got.Input.Native.Headers["provider-version"] != "v1" {
 			return execution.Result{}, errors.New("native request changed")
 		}
 		if err := sink.Emit(ctx, protocol.Output{Native: &protocol.RawChunk{Data: body}}); err != nil {

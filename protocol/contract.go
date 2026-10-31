@@ -109,6 +109,8 @@ type Request struct {
 
 type RawRequest struct {
 	Body []byte `json:"body"`
+	// Only protocol metadata approved by ingress; never client authentication.
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 // Input is mutually exclusive. Native uses the selected interface's wire form;

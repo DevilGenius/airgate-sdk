@@ -48,7 +48,13 @@ type ExecutionServer struct {
 }
 
 func (s *ExecutionServer) Describe(ctx context.Context, _ *pb.ExecutionDescribeRequest) (*pb.ExecutionDescription, error) {
+	if s.Executor == nil {
+		return nil, status.Error(codes.Unimplemented, execution.ErrNotImplemented.Error())
+	}
 	d, err := s.Executor.Describe(ctx)
+	if errors.Is(err, execution.ErrNotImplemented) {
+		return nil, status.Error(codes.Unimplemented, execution.ErrNotImplemented.Error())
+	}
 	if err == nil {
 		err = d.Validate()
 	}
@@ -65,10 +71,12 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	if wire.NativeBody != nil {
-		if req.Input.Native != nil || req.Input.Semantic != nil {
+		if req.Input.Native == nil || req.Input.Native.Body != nil || req.Input.Semantic != nil {
 			return status.Error(codes.InvalidArgument, "duplicate input representation")
 		}
-		req.Input.Native = &protocol.RawRequest{Body: wire.NativeBody}
+		req.Input.Native.Body = wire.NativeBody
+	} else if req.Input.Native != nil {
+		return status.Error(codes.InvalidArgument, "missing native body")
 	}
 	if err := req.Interface.Validate(); err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
@@ -168,7 +176,13 @@ func NewExecutionClient(conn grpc.ClientConnInterface) *ExecutionClient {
 
 func (c *ExecutionClient) Describe(ctx context.Context) (execution.Description, error) {
 	var d execution.Description
+	if c == nil || c.client == nil {
+		return d, execution.ErrNotImplemented
+	}
 	wire, err := c.client.Describe(ctx, &pb.ExecutionDescribeRequest{})
+	if status.Code(err) == codes.Unimplemented {
+		return d, execution.ErrNotImplemented
+	}
 	if err == nil {
 		err = decodeExecution(wire.Json, &d)
 	}
@@ -193,7 +207,7 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 		if wire.NativeBody == nil {
 			wire.NativeBody = []byte{}
 		}
-		req.Input.Native = nil
+		req.Input.Native = &protocol.RawRequest{Headers: req.Input.Native.Headers}
 	}
 	b, err := encodeExecution(req)
 	if err != nil {
