@@ -93,11 +93,11 @@ proto: proto-tools ## 重新生成 protobuf 代码
 	@cd protocol/proto && PATH=$(TOOLS_DIR)/bin:$$PATH $(PROTOC_BIN) \
 		--go_out=. --go_opt=paths=source_relative \
 		--go-grpc_out=. --go-grpc_opt=paths=source_relative \
-		plugin.proto
+		plugin.proto execution.proto
 	@echo "Proto 代码生成完成"
 
 proto-check: proto ## 校验 protobuf 生成代码无漂移
-	@git diff --exit-code -- protocol/proto/plugin.pb.go protocol/proto/plugin_grpc.pb.go protocol/proto/plugin.proto
+	@git diff --exit-code -- protocol/proto
 	@echo "Proto 代码无漂移"
 
 theme-check: theme ## 校验 DevServer 主题 CSS 无漂移

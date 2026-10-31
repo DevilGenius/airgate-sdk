@@ -15,6 +15,7 @@ import (
 // GatewayGRPCClient 把 gRPC 客户端包装成 GatewayPlugin 接口，供 Core 消费。
 type GatewayGRPCClient struct {
 	pluginBase
+	*ExecutionClient
 	gateway pb.GatewayServiceClient
 
 	mu             sync.RWMutex

@@ -104,6 +104,8 @@ type Continuation struct {
 // Result reports execution and consumption facts only. Monetary amounts and
 // supplier billing evidence belong outside the execution contract; Core prices
 // Usage using the captured bundle, never a provider-supplied cost or adjustment.
+// Usage covers this physical attempt only, including repair attempts. Never
+// repeat cumulative session usage from a previous attempt in a continuation.
 type Result struct {
 	Status       Status
 	Evidence     Evidence

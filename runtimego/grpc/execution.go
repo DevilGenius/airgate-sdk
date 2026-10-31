@@ -1,0 +1,253 @@
+package grpc
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"sync"
+
+	"github.com/DevilGenius/airgate-sdk/execution"
+	"github.com/DevilGenius/airgate-sdk/protocol"
+	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+const executionJSONLimit = 16 << 20
+const executionChunkLimit = 1 << 20
+
+func decodeExecution(data []byte, value any) error {
+	if len(data) == 0 || len(data) > executionJSONLimit {
+		return errors.New("invalid execution payload size")
+	}
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.DisallowUnknownFields()
+	if err := d.Decode(value); err != nil {
+		return err
+	}
+	if err := d.Decode(new(any)); err != io.EOF {
+		return errors.New("trailing execution payload")
+	}
+	return nil
+}
+
+func encodeExecution(value any) ([]byte, error) {
+	b, err := json.Marshal(value)
+	if err == nil && len(b) > executionJSONLimit {
+		err = errors.New("execution payload too large")
+	}
+	return b, err
+}
+
+type ExecutionServer struct {
+	pb.UnimplementedExecutionServiceServer
+	Executor execution.Executor
+}
+
+func (s *ExecutionServer) Describe(ctx context.Context, _ *pb.ExecutionDescribeRequest) (*pb.ExecutionDescription, error) {
+	d, err := s.Executor.Describe(ctx)
+	if err == nil {
+		err = d.Validate()
+	}
+	if err != nil {
+		return nil, err
+	}
+	b, err := encodeExecution(d)
+	return &pb.ExecutionDescription{Json: b}, err
+}
+
+func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerStreamingServer[pb.ExecutionFrame]) error {
+	var req execution.Request
+	if err := decodeExecution(wire.Json, &req); err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	if wire.NativeBody != nil {
+		if req.Input.Native != nil || req.Input.Semantic != nil {
+			return status.Error(codes.InvalidArgument, "duplicate input representation")
+		}
+		req.Input.Native = &protocol.RawRequest{Body: wire.NativeBody}
+	}
+	if err := req.Interface.Validate(); err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	if err := req.Input.Validate(); err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	if req.Deadline.IsZero() {
+		return status.Error(codes.InvalidArgument, "execution deadline required")
+	}
+	ctx, cancel := context.WithDeadline(stream.Context(), req.Deadline)
+	defer cancel()
+	mode, _ := req.Input.Mode()
+	sink := &executionStreamSink{ctx: ctx, stream: stream, mode: mode}
+	defer sink.close()
+	result, executeErr := s.Executor.Execute(ctx, req, sink)
+	sink.close()
+	if sink.err != nil {
+		return sink.err
+	}
+	if executeErr != nil {
+		// Preserve reported usage even if execution returned an error. An error
+		// never proves NotSent and must not enable automatic replay/refund.
+		result.Status = execution.Failed
+		result.Evidence = execution.PossiblyExecuted
+		result.Continuation = nil
+		result.Failure = &execution.Failure{Class: execution.Transient, Message: executeErr.Error()}
+	}
+	b, err := encodeExecution(result)
+	if err != nil {
+		return err
+	}
+	return stream.Send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_ResultJson{ResultJson: b}})
+}
+
+type executionStreamSink struct {
+	mu     sync.Mutex
+	ctx    context.Context
+	stream grpc.ServerStreamingServer[pb.ExecutionFrame]
+	mode   protocol.Mode
+	closed bool
+	err    error
+}
+
+func (s *executionStreamSink) close() { s.mu.Lock(); s.closed = true; s.mu.Unlock() }
+
+func (s *executionStreamSink) Emit(_ context.Context, out protocol.Output) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return errors.New("execution output closed")
+	}
+	if s.err != nil {
+		return s.err
+	}
+	mode, err := out.Mode()
+	if err == nil && mode != s.mode {
+		err = errors.New("execution output mode changed")
+	}
+	if err == nil {
+		err = out.Validate()
+	}
+	if err == nil {
+		err = s.ctx.Err()
+	}
+	if err != nil {
+		s.err = err
+		return err
+	}
+	if out.Native != nil {
+		// Synchronous Send provides gRPC flow-control backpressure. No worker
+		// queue or unbounded buffering is introduced for a slow client.
+		data := out.Native.Data
+		for len(data) > 0 {
+			n := min(len(data), executionChunkLimit)
+			s.err = s.stream.Send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_NativeChunk{NativeChunk: data[:n]}})
+			if s.err != nil {
+				return s.err
+			}
+			data = data[n:]
+		}
+		return nil
+	}
+	b, err := encodeExecution(out.Semantic)
+	if err == nil {
+		err = s.stream.Send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_SemanticJson{SemanticJson: b}})
+	}
+	s.err = err
+	return err
+}
+
+type ExecutionClient struct{ client pb.ExecutionServiceClient }
+
+func NewExecutionClient(conn grpc.ClientConnInterface) *ExecutionClient {
+	return &ExecutionClient{client: pb.NewExecutionServiceClient(conn)}
+}
+
+func (c *ExecutionClient) Describe(ctx context.Context) (execution.Description, error) {
+	var d execution.Description
+	wire, err := c.client.Describe(ctx, &pb.ExecutionDescribeRequest{})
+	if err == nil {
+		err = decodeExecution(wire.Json, &d)
+	}
+	if err == nil {
+		err = d.Validate()
+	}
+	return d, err
+}
+
+func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
+	var result execution.Result
+	if sink == nil {
+		return result, errors.New("execution sink missing")
+	}
+	if err := req.Input.Validate(); err != nil {
+		return result, err
+	}
+	mode, _ := req.Input.Mode()
+	wire := &pb.ExecutionRequest{}
+	if req.Input.Native != nil {
+		wire.NativeBody = req.Input.Native.Body
+		if wire.NativeBody == nil {
+			wire.NativeBody = []byte{}
+		}
+		req.Input.Native = nil
+	}
+	b, err := encodeExecution(req)
+	if err != nil {
+		return result, err
+	}
+	wire.Json = b
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stream, err := c.client.Execute(ctx, wire)
+	if err != nil {
+		return result, err
+	}
+	finished := false
+	for {
+		frame, err := stream.Recv()
+		if err == io.EOF && finished {
+			return result, nil
+		}
+		if err != nil {
+			return result, err
+		}
+		if finished {
+			return result, errors.New("execution output after terminal result")
+		}
+		var out protocol.Output
+		switch v := frame.Value.(type) {
+		case *pb.ExecutionFrame_ResultJson:
+			if err := decodeExecution(v.ResultJson, &result); err != nil {
+				return result, err
+			}
+			finished = true
+			continue
+		case *pb.ExecutionFrame_NativeChunk:
+			if len(v.NativeChunk) > executionChunkLimit {
+				return result, errors.New("execution chunk too large")
+			}
+			out.Native = &protocol.RawChunk{Data: v.NativeChunk}
+		case *pb.ExecutionFrame_SemanticJson:
+			out.Semantic = &protocol.EventBatch{}
+			if err := decodeExecution(v.SemanticJson, out.Semantic); err != nil {
+				return result, err
+			}
+		default:
+			return result, errors.New("empty execution frame")
+		}
+		outputMode, _ := out.Mode()
+		if outputMode != mode {
+			return result, errors.New("execution output mode changed")
+		}
+		if err := out.Validate(); err != nil {
+			return result, err
+		}
+		if err := sink.Emit(ctx, out); err != nil {
+			return result, err
+		}
+	}
+}

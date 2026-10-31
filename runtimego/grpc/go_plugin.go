@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/DevilGenius/airgate-sdk/execution"
+
 	goplugin "github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
 
@@ -36,6 +38,9 @@ type GatewayGRPCPlugin struct {
 func (p *GatewayGRPCPlugin) GRPCServer(broker *goplugin.GRPCBroker, s *grpc.Server) error {
 	pb.RegisterPluginServiceServer(s, &PluginGRPCServer{Impl: p.Impl, Broker: broker})
 	pb.RegisterGatewayServiceServer(s, &GatewayGRPCServer{Impl: p.Impl})
+	if executor, ok := p.Impl.(execution.Executor); ok {
+		pb.RegisterExecutionServiceServer(s, &ExecutionServer{Executor: executor})
+	}
 	pb.RegisterEventServiceServer(s, &EventGRPCServer{Impl: p.Impl})
 	if tp, ok := p.Impl.(sdk.TaskProcessor); ok {
 		extServer := &ExtensionGRPCServer{Impl: &gatewayTaskAdapter{GatewayPlugin: p.Impl, tp: tp}}
@@ -49,8 +54,9 @@ func (p *GatewayGRPCPlugin) GRPCClient(_ context.Context, broker *goplugin.GRPCB
 	coreInvokeBrokerID := startCoreInvokeStream(broker, p.CoreInvokeImpl)
 	pluginClient := pb.NewPluginServiceClient(c)
 	return &GatewayGRPCClient{
-		pluginBase: pluginBase{plugin: pluginClient, event: pb.NewEventServiceClient(c), coreInvokeBrokerID: coreInvokeBrokerID},
-		gateway:    pb.NewGatewayServiceClient(c),
+		ExecutionClient: NewExecutionClient(c),
+		pluginBase:      pluginBase{plugin: pluginClient, event: pb.NewEventServiceClient(c), coreInvokeBrokerID: coreInvokeBrokerID},
+		gateway:         pb.NewGatewayServiceClient(c),
 	}, nil
 }
 

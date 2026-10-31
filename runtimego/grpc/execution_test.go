@@ -1,0 +1,121 @@
+package grpc
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"net"
+	"testing"
+	"time"
+
+	"github.com/DevilGenius/airgate-sdk/execution"
+	"github.com/DevilGenius/airgate-sdk/metering"
+	"github.com/DevilGenius/airgate-sdk/protocol"
+	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/test/bufconn"
+)
+
+type wireExecutor struct {
+	run func(context.Context, execution.Request, execution.Sink) (execution.Result, error)
+}
+
+func (wireExecutor) Describe(context.Context) (execution.Description, error) {
+	return execution.Description{ContractVersion: 1, MeterSchemes: []metering.Scheme{{ID: "test", Version: 1, Dimensions: []string{"input"}}}}, nil
+}
+func (e wireExecutor) Execute(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
+	return e.run(ctx, req, sink)
+}
+
+type wireSink func(context.Context, protocol.Output) error
+
+func (f wireSink) Emit(ctx context.Context, out protocol.Output) error { return f(ctx, out) }
+
+func executionTestClient(t *testing.T, executor execution.Executor) *ExecutionClient {
+	t.Helper()
+	listener := bufconn.Listen(1 << 20)
+	server := grpc.NewServer(grpc.MaxRecvMsgSize(PluginGRPCMaxMessageBytes))
+	pb.RegisterExecutionServiceServer(server, &ExecutionServer{Executor: executor})
+	go func() { _ = server.Serve(listener) }()
+	t.Cleanup(func() { server.Stop(); _ = listener.Close() })
+	conn, err := grpc.NewClient("passthrough:///execution", grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
+		return listener.Dial()
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	return NewExecutionClient(conn)
+}
+
+func wireRequest() execution.Request {
+	return execution.Request{Interface: protocol.Interface{Protocol: "test", Operation: "generate", Transport: "http"}, Deadline: time.Now().Add(time.Minute), Input: protocol.Input{Native: &protocol.RawRequest{Body: []byte(`{"model":"test"}`)}}}
+}
+
+func TestExecutionTransportNativeAndUsage(t *testing.T) {
+	body := bytes.Repeat([]byte("x"), executionChunkLimit+17)
+	req := wireRequest()
+	client := executionTestClient(t, wireExecutor{run: func(ctx context.Context, got execution.Request, sink execution.Sink) (execution.Result, error) {
+		if got.Input.Native == nil || !bytes.Equal(got.Input.Native.Body, req.Input.Native.Body) {
+			return execution.Result{}, errors.New("native request changed")
+		}
+		if err := sink.Emit(ctx, protocol.Output{Native: &protocol.RawChunk{Data: body}}); err != nil {
+			return execution.Result{}, err
+		}
+		return execution.Result{Status: execution.Completed, Evidence: execution.Executed, Usage: &metering.Measurement{Scheme: "test", Version: 1, Complete: true, Items: []metering.Item{{Dimensions: map[string]string{"input": "2"}}}}}, nil
+	}})
+	if _, err := client.Describe(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	var got bytes.Buffer
+	chunks := 0
+	result, err := client.Execute(context.Background(), req, wireSink(func(_ context.Context, out protocol.Output) error {
+		chunks++
+		_, e := got.Write(out.Native.Data)
+		return e
+	}))
+	if err != nil || !bytes.Equal(got.Bytes(), body) || chunks != 2 || result.Usage == nil || !result.Usage.Complete {
+		t.Fatalf("transport failed: chunks=%d result=%+v err=%v", chunks, result, err)
+	}
+}
+
+func TestExecutionTransportPreservesUsageOnProviderError(t *testing.T) {
+	client := executionTestClient(t, wireExecutor{run: func(context.Context, execution.Request, execution.Sink) (execution.Result, error) {
+		return execution.Result{Usage: &metering.Measurement{Scheme: "test", Version: 1}}, errors.New("upstream disconnected")
+	}})
+	result, err := client.Execute(context.Background(), wireRequest(), wireSink(func(context.Context, protocol.Output) error { return nil }))
+	if err != nil || result.Evidence != execution.PossiblyExecuted || result.Status != execution.Failed || result.Usage == nil {
+		t.Fatalf("lost usage/evidence: %+v %v", result, err)
+	}
+}
+
+func TestExecutionTransportCancelsWhenSinkFails(t *testing.T) {
+	canceled := make(chan struct{})
+	client := executionTestClient(t, wireExecutor{run: func(ctx context.Context, _ execution.Request, sink execution.Sink) (execution.Result, error) {
+		if err := sink.Emit(ctx, protocol.Output{Native: &protocol.RawChunk{Data: []byte("chunk")}}); err != nil {
+			return execution.Result{}, err
+		}
+		<-ctx.Done()
+		close(canceled)
+		return execution.Result{}, ctx.Err()
+	}})
+	want := errors.New("downstream gone")
+	_, err := client.Execute(context.Background(), wireRequest(), wireSink(func(context.Context, protocol.Output) error { return want }))
+	if !errors.Is(err, want) {
+		t.Fatal(err)
+	}
+	select {
+	case <-canceled:
+	case <-time.After(3 * time.Second):
+		t.Fatal("upstream RPC was not canceled")
+	}
+}
+
+func TestExecutionDecodeRejectsUnknownOrTrailingFields(t *testing.T) {
+	for _, data := range []string{`{"obsolete":true}`, `{} {}`} {
+		if err := decodeExecution([]byte(data), &execution.Request{}); err == nil {
+			t.Fatal("accepted invalid payload", data)
+		}
+	}
+}
