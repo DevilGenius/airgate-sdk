@@ -1,0 +1,124 @@
+// Package execution defines the provider-independent single-attempt contract.
+// It deliberately contains no routing DSL, prices, database or protobuf types.
+package execution
+
+import (
+	"context"
+	"time"
+
+	"github.com/DevilGenius/airgate-sdk/metering"
+	"github.com/DevilGenius/airgate-sdk/protocol"
+)
+
+const ContractVersion = 1
+
+// Template describes implemented interfaces, not a model catalog or pricing.
+type Template struct {
+	ID          string     `json:"id"`
+	AccountType string     `json:"account_type"`
+	Interfaces  []Endpoint `json:"interfaces"`
+}
+
+type Endpoint struct {
+	protocol.Interface
+	MeterScheme  string `json:"meter_scheme"`
+	MeterVersion int    `json:"meter_version"`
+	// Capability only; Core still authorizes each continuation and its budget.
+	CommittedContinuation bool `json:"committed_continuation,omitempty"`
+}
+
+type Description struct {
+	ContractVersion int               `json:"contract_version"`
+	Templates       []Template        `json:"templates"`
+	MeterSchemes    []metering.Scheme `json:"meter_schemes"`
+}
+
+type Account struct {
+	ID          string
+	Platform    string
+	Type        string
+	Credentials map[string]string
+}
+
+// Request identifies exactly one permitted upstream attempt.
+type Request struct {
+	protocol.Interface
+	RequestID      string
+	AttemptID      string
+	AdapterVersion string
+	Account        Account
+	Model          string
+	Deadline       time.Time
+	Input          protocol.Input
+	Continuation   *Continuation
+}
+
+type Evidence string
+
+const (
+	NotSent          Evidence = "not_sent"
+	Rejected         Evidence = "rejected_before_execution"
+	PossiblyExecuted Evidence = "possibly_executed"
+	Executed         Evidence = "executed"
+)
+
+type Status string
+
+const (
+	Completed      Status = "completed"
+	Failed         Status = "failed"
+	RepairRequired Status = "repair_required"
+)
+
+type FailureClass string
+
+const (
+	InvalidRequest  FailureClass = "invalid_request"
+	Authentication  FailureClass = "authentication"
+	RateLimited     FailureClass = "rate_limited"
+	Transient       FailureClass = "transient"
+	Unsupported     FailureClass = "unsupported"
+	ContextExceeded FailureClass = "context_exceeded"
+)
+
+type Failure struct {
+	Class      FailureClass
+	Scope      string
+	RetryAfter time.Duration
+	Message    string
+}
+
+// Continuation is opaque to Core but bound to an execution identity. Providers
+// must close the previous upstream before returning it. It grants no permit.
+type Continuation struct {
+	protocol.Interface
+	Mode           protocol.Mode
+	RequestID      string
+	AccountID      string
+	Model          string
+	AdapterVersion string
+	ExpiresAt      time.Time
+	Payload        []byte
+}
+
+// Result reports execution and consumption facts only. Monetary amounts and
+// supplier billing evidence belong outside the execution contract; Core prices
+// Usage using the captured bundle, never a provider-supplied cost or adjustment.
+type Result struct {
+	Status       Status
+	Evidence     Evidence
+	Failure      *Failure
+	Usage        *metering.Measurement
+	Continuation *Continuation
+}
+
+// Sink belongs to Core. A successful write can commit the client response;
+// provider code cannot reset commitment or write after Execute returns.
+type Sink interface {
+	Emit(context.Context, protocol.Output) error
+}
+
+type Executor interface {
+	Describe(context.Context) (Description, error)
+	Execute(context.Context, Request, Sink) (Result, error)
+}

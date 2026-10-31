@@ -1,0 +1,50 @@
+package execution
+
+import (
+	"fmt"
+
+	"github.com/DevilGenius/airgate-sdk/protocol"
+)
+
+// Validate runs once on capability discovery, not on every upstream attempt.
+func (d Description) Validate() error {
+	if d.ContractVersion != ContractVersion {
+		return fmt.Errorf("unsupported execution contract %d", d.ContractVersion)
+	}
+	type schemeKey struct {
+		id      string
+		version int
+	}
+	schemes := map[schemeKey]bool{}
+	for _, s := range d.MeterSchemes {
+		if err := s.Validate(); err != nil {
+			return err
+		}
+		key := schemeKey{s.ID, s.Version}
+		if schemes[key] {
+			return fmt.Errorf("duplicate meter scheme %s/%d", s.ID, s.Version)
+		}
+		schemes[key] = true
+	}
+	ids := map[string]bool{}
+	for _, t := range d.Templates {
+		if t.ID == "" || t.AccountType == "" || ids[t.ID] || len(t.Interfaces) == 0 {
+			return fmt.Errorf("invalid or duplicate template %q", t.ID)
+		}
+		ids[t.ID] = true
+		seen := map[protocol.Interface]bool{}
+		for _, e := range t.Interfaces {
+			if !schemes[schemeKey{e.MeterScheme, e.MeterVersion}] {
+				return fmt.Errorf("template %s: unresolved endpoint meter scheme", t.ID)
+			}
+			if err := e.Interface.Validate(); err != nil {
+				return fmt.Errorf("template %s: %w", t.ID, err)
+			}
+			if seen[e.Interface] {
+				return fmt.Errorf("template %s: duplicate interface", t.ID)
+			}
+			seen[e.Interface] = true
+		}
+	}
+	return nil
+}
