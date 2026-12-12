@@ -30,6 +30,9 @@ type Endpoint struct {
 	// Optional native JSON/HTTP ingress: POST object with model/stream fields,
 	// JSON or SSE output. Paths identify wire formats, never provider endpoints.
 	// Other wire envelopes require a separate ingress implementation.
+	// BaseURLRule describes credential aliases for endpoint-wide failures.
+	// It never supplies a destination for Core to contact.
+	BaseURLRule  BaseURLRule           `json:"base_url_rule,omitzero"`
 	HTTPPaths    []string              `json:"http_paths,omitempty"`
 	Capabilities protocol.Capabilities `json:"capabilities"`
 	MeterScheme  string                `json:"meter_scheme"`
@@ -94,9 +97,16 @@ const (
 	ContextExceeded FailureClass = "context_exceeded"
 )
 
+type FailureScope string
+
+const (
+	ScopeAccount           FailureScope = "account"
+	ScopeEndpointParameter FailureScope = "endpoint_parameter"
+)
+
 type Failure struct {
 	Class      FailureClass
-	Scope      string
+	Scope      FailureScope
 	RetryAfter time.Duration
 	Message    string
 }

@@ -224,7 +224,7 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 	for {
 		frame, err := stream.Recv()
 		if err == io.EOF && finished {
-			return result, nil
+			return result, result.Validate()
 		}
 		if err != nil {
 			return result, err

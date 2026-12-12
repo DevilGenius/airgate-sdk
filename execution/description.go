@@ -43,6 +43,9 @@ func (d Description) Validate() error {
 				}
 				paths[p] = true
 			}
+			if err := e.BaseURLRule.validate(); err != nil {
+				return fmt.Errorf("template %s: %w", t.ID, err)
+			}
 			if err := e.Capabilities.Validate(); err != nil {
 				return fmt.Errorf("template %s: %w", t.ID, err)
 			}

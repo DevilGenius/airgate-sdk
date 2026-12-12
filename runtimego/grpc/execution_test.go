@@ -141,6 +141,16 @@ func TestExecutionTransportPreservesUsageOnProviderError(t *testing.T) {
 	}
 }
 
+func TestExecutionRejectsContradictoryTerminalWithoutLosingUsage(t *testing.T) {
+	client := executionTestClient(t, wireExecutor{run: func(context.Context, execution.Request, execution.Sink) (execution.Result, error) {
+		return execution.Result{Status: execution.Failed, Evidence: execution.Rejected, Failure: &execution.Failure{Class: execution.Transient}, Usage: &metering.Measurement{Scheme: "test", Version: 1}}, nil
+	}})
+	result, err := client.Execute(context.Background(), wireRequest(), wireSink(func(context.Context, protocol.Output) error { return nil }))
+	if err == nil || result.Usage == nil || result.Usage.Scheme != "test" {
+		t.Fatalf("invalid terminal accepted or usage lost: %+v %v", result, err)
+	}
+}
+
 func TestExecutionTransportCancelsWhenSinkFails(t *testing.T) {
 	canceled := make(chan struct{})
 	client := executionTestClient(t, wireExecutor{run: func(ctx context.Context, _ execution.Request, sink execution.Sink) (execution.Result, error) {

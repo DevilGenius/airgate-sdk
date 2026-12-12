@@ -3,6 +3,8 @@ package metering
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 )
 
 const TTLAttribute = "cache_ttl_seconds"
@@ -20,8 +22,8 @@ type CacheTTL struct {
 }
 
 // Scheme is supplied by the metering implementation, not by editable prices.
-// All combinations of declared attributes are valid; Compile must price them
-// all. Quantities remain continuous and are not enumerated.
+// All combinations of declared attributes are valid. The consumer decides
+// how to represent and bound its compiled price table.
 type Scheme struct {
 	ID           string               `json:"id"`
 	Version      int                  `json:"version"`
@@ -29,6 +31,29 @@ type Scheme struct {
 	Attributes   map[string]Attribute `json:"attributes,omitempty"`
 	Observations []string             `json:"observations,omitempty"`
 	CacheTTL     *CacheTTL            `json:"cache_ttl,omitempty"`
+}
+
+// Canonical returns an independent definition for discovery and pricing.
+// Domain order is immaterial; explicit defaults remain part of the identity.
+func (s Scheme) Canonical() Scheme {
+	s.Dimensions = slices.Clone(s.Dimensions)
+	s.Observations = slices.Clone(s.Observations)
+	slices.Sort(s.Dimensions)
+	slices.Sort(s.Observations)
+	s.Attributes = maps.Clone(s.Attributes)
+	for key, a := range s.Attributes {
+		a.Values = slices.Clone(a.Values)
+		slices.Sort(a.Values)
+		if a.Default != nil {
+			a.Default = new(*a.Default)
+		}
+		s.Attributes[key] = a
+	}
+	if ttl := s.CacheTTL; ttl != nil {
+		s.CacheTTL = &CacheTTL{Default: ttl.Default, Values: slices.Clone(ttl.Values)}
+		slices.Sort(s.CacheTTL.Values)
+	}
+	return s
 }
 
 func (s Scheme) Validate() error {
@@ -45,7 +70,6 @@ func (s Scheme) Validate() error {
 	if len(s.Attributes) > 8 {
 		return errors.New("too many pricing attributes")
 	}
-	combinations := 1
 	for name, a := range s.Attributes {
 		if name == "" || name == TTLAttribute || len(a.Values) == 0 || len(a.Values) > 128 {
 			return fmt.Errorf("invalid attribute domain %q", name)
@@ -59,10 +83,6 @@ func (s Scheme) Validate() error {
 		}
 		if a.Default == nil || !seen[*a.Default] {
 			return fmt.Errorf("explicit default within domain required for %s", name)
-		}
-		combinations *= len(a.Values)
-		if combinations > 4096 {
-			return errors.New("pricing domain exceeds 4096 combinations")
 		}
 	}
 	seenObservations := map[string]bool{}
@@ -87,10 +107,6 @@ func (s Scheme) Validate() error {
 		if !seen[ttl.Default] {
 			return errors.New("TTL default outside domain")
 		}
-		combinations *= len(ttl.Values)
-	}
-	if combinations > 4096 || combinations*len(s.Dimensions) > 65536 {
-		return errors.New("compiled price table exceeds limit")
 	}
 	return nil
 }

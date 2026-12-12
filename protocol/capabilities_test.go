@@ -40,8 +40,14 @@ func TestCapabilityTokenBoundsAndUnknownUsage(t *testing.T) {
 	if c.Supports(r) == nil {
 		t.Fatal("integer overflow bypassed bounds")
 	}
-	if c.Supports(Requirements{}) == nil {
-		t.Fatal("unknown length treated as zero")
+	if err := c.Supports(Requirements{}); err != nil {
+		t.Fatal("unknown bounds should be deferred to provider", err)
+	}
+	c.MaxOutputTokens = 0
+	for _, r := range []Requirements{{InputTokens: &input}, {MaxOutputTokens: &output}} {
+		if !errors.Is(c.Supports(r), ErrUnsupportedSemantics) {
+			t.Fatal("known bound exceeds context even when the other is unknown")
+		}
 	}
 	if (Capabilities{}).Supports(Requirements{Features: []string{"image"}}) == nil {
 		t.Fatal("omitted capabilities means all")

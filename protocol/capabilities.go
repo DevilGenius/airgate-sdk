@@ -14,9 +14,9 @@ type Capabilities struct {
 	MaxOutputTokens int64    `json:"max_output_tokens,omitempty"`
 }
 
-// Requirements is extracted once by the ingress parser. Native parsing need
-// not construct an IR. Token bounds are conservative upper bounds; nil means
-// unknown, which cannot prove eligibility for a finite context/output limit.
+// Requirements is extracted once by the ingress parser. Input length and
+// output limit are independent. Unknown bounds remain nil;
+// enforcing unknown lengths requires the provider's tokenizer.
 type Requirements struct {
 	Features        []string `json:"features,omitempty"`
 	InputTokens     *int64   `json:"input_tokens,omitempty"`
@@ -51,8 +51,8 @@ func (r Requirements) Validate() error {
 	return validateFeatures(r.Features)
 }
 
-// Supports is a conservative eligibility check, not a substitute for codec
-// validation of concrete values, signatures or provider-specific extensions.
+// Supports checks known bounds independently. Never add two untrusted token
+// counts: subtraction after checking the input keeps the comparison in range.
 func (c Capabilities) Supports(r Requirements) error {
 	if err := r.Validate(); err != nil {
 		return err
@@ -69,11 +69,15 @@ func (c Capabilities) Supports(r Requirements) error {
 			return fmt.Errorf("%w: %s", ErrUnsupportedSemantics, wanted)
 		}
 	}
-	if c.MaxOutputTokens > 0 && (r.MaxOutputTokens == nil || *r.MaxOutputTokens > c.MaxOutputTokens) {
+	if c.MaxOutputTokens > 0 && r.MaxOutputTokens != nil && *r.MaxOutputTokens > c.MaxOutputTokens {
 		return fmt.Errorf("%w: output token bound", ErrUnsupportedSemantics)
 	}
 	if c.ContextWindow > 0 {
-		if r.InputTokens == nil || r.MaxOutputTokens == nil || *r.InputTokens > c.ContextWindow || *r.MaxOutputTokens > c.ContextWindow-*r.InputTokens {
+		remaining := c.ContextWindow
+		if r.InputTokens != nil {
+			remaining -= *r.InputTokens
+		}
+		if remaining < 0 || r.MaxOutputTokens != nil && *r.MaxOutputTokens > remaining {
 			return fmt.Errorf("%w: context token bound", ErrUnsupportedSemantics)
 		}
 	}
@@ -92,7 +96,7 @@ func (c Capabilities) Restrict(limit Capabilities) (Capabilities, error) {
 	result := c
 	result.Features = append([]string(nil), c.Features...)
 	if limit.Features != nil {
-		if err := c.Supports(Requirements{Features: limit.Features, InputTokens: new(int64), MaxOutputTokens: new(int64)}); err != nil {
+		if err := c.Supports(Requirements{Features: limit.Features}); err != nil {
 			return Capabilities{}, err
 		}
 		result.Features = append([]string{}, limit.Features...)
