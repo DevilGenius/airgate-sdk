@@ -113,6 +113,9 @@ func (r *Response) readDocument(m object) error {
 			switch p["type"] {
 			case "text":
 				r.text.WriteString(str(p["text"]))
+			case "thinking", "redacted_thinking":
+				// Private Messages blocks are neither assistant text nor a
+				// Responses reasoning summary. Never expose their signatures.
 			case "tool_use":
 				args, _ := json.Marshal(p["input"])
 				r.calls = append(r.calls, call{str(p["id"]), str(p["name"]), string(args)})
@@ -382,6 +385,8 @@ func (r *Response) consume(m object) (bool, error) {
 			switch p["type"] {
 			case "text":
 				r.text.WriteString(str(p["text"]))
+			case "thinking", "redacted_thinking":
+				// Consume the block for index validation only, as in readDocument.
 			case "tool_use":
 				if err := r.appendTool(int64(len(r.calls)), str(p["id"]), str(p["name"]), ""); err != nil {
 					return false, err
@@ -397,6 +402,8 @@ func (r *Response) consume(m object) (bool, error) {
 			switch {
 			case d["type"] == "text_delta" && r.blockType == "text":
 				r.text.WriteString(str(d["text"]))
+			case r.blockType == "thinking" && (d["type"] == "thinking_delta" || d["type"] == "signature_delta"):
+				// Do not turn private reasoning into visible response deltas.
 			case d["type"] == "input_json_delta" && r.blockType == "tool_use":
 				if err := r.appendTool(int64(len(r.calls)-1), "", "", str(d["partial_json"])); err != nil {
 					return false, err

@@ -127,6 +127,32 @@ func TestNormalizeAndRejectLossyHistory(t *testing.T) {
 	}
 }
 
+func TestResponsesIncludeAcrossProtocols(t *testing.T) {
+	for _, include := range []string{`[]`, `["reasoning.encrypted_content"]`, `null`} {
+		body := `{"model":"gpt-6.2-astra","input":"hello","stream":true,"store":false,"max_output_tokens":512,"reasoning":{"effort":"high"},"include":` + include + `}`
+		raw := protocol.RawRequest{Body: []byte(body)}
+		for _, out := range []protocol.ID{"messages", "chat"} {
+			wire, err := Convert("responses", out, raw, Conversion{})
+			if err != nil || bytes.Contains(wire.Body, []byte(`"include"`)) || !bytes.Contains(wire.Body, []byte(`"hello"`)) || !bytes.Contains(wire.Body, []byte(`"high"`)) || !bytes.Contains(wire.Body, []byte(`512`)) {
+				t.Fatalf("include=%s to %s: %s, %v", include, out, wire.Body, err)
+			}
+		}
+		if string(raw.Body) != body {
+			t.Fatal("cross-protocol attempt mutated original request")
+		}
+	}
+	for _, include := range []string{`["reasoning.encrypted_content","message.output_text.logprobs"]`, `["unknown"]`, `[null]`, `[{}]`, `"reasoning.encrypted_content"`, `false`} {
+		raw := protocol.RawRequest{Body: []byte(`{"input":"hello","include":` + include + `}`)}
+		if _, err := Convert("responses", "messages", raw, Conversion{}); !errors.Is(err, protocol.ErrUnsupportedSemantics) {
+			t.Fatalf("unexpectedly accepted include=%s: %v", include, err)
+		}
+	}
+	private := protocol.RawRequest{Body: []byte(`{"input":[{"type":"reasoning","encrypted_content":"private"},{"role":"user","content":"hi"}],"include":["reasoning.encrypted_content"]}`)}
+	if _, err := Convert("responses", "messages", private, Conversion{}); !errors.Is(err, protocol.ErrUnsupportedSemantics) {
+		t.Fatal("accepted private reasoning history", err)
+	}
+}
+
 func TestNormalizeNullableLimitsBeforeConverting(t *testing.T) {
 	for _, id := range []protocol.ID{"chat", "responses", "messages"} {
 		body := []byte(`{"model":"m","input":"hello","max_output_tokens":null,"max_completion_tokens":17,"max_tokens":null}`)

@@ -111,6 +111,40 @@ type Conversion struct {
 	Effort    string
 }
 
+// Responses output projections are not input state. A translated response
+// has no OpenAI ciphertext or cache identity. Never pass those hints to a
+// different provider, and leave explicit retention and non-default output
+// requirements for the normal validation below.
+func bridgeResponsesOptions(m object) error {
+	if v := m["include"]; v != nil {
+		selectors, ok := v.([]any)
+		if !ok {
+			return unsupported("include")
+		}
+		for _, selector := range selectors {
+			switch str(selector) {
+			case "reasoning.encrypted_content", "output.encrypted_content":
+			default:
+				return unsupported("include")
+			}
+		}
+		delete(m, "include")
+	}
+	if _, ok := m["prompt_cache_key"].(string); ok {
+		delete(m, "prompt_cache_key")
+	}
+	if reasoning := obj(m["reasoning"]); reasoning["summary"] == "auto" {
+		delete(reasoning, "summary")
+	}
+	if text := obj(m["text"]); text != nil && only(text, "format") == nil {
+		format := obj(text["format"])
+		if text["format"] == nil || format["type"] == "text" && only(format, "type") == nil {
+			delete(m, "text")
+		}
+	}
+	return nil
+}
+
 // Convert keeps the original bytes for unchanged same-protocol requests.
 // Bridged requests apply the candidate effort during the existing conversion.
 func Convert(in, out protocol.ID, raw protocol.RawRequest, opts Conversion) (protocol.RawRequest, error) {
@@ -148,6 +182,11 @@ func Convert(in, out protocol.ID, raw protocol.RawRequest, opts Conversion) (pro
 				target[key] = v
 				delete(m, key)
 			}
+		}
+	}
+	if in == "responses" {
+		if err := bridgeResponsesOptions(m); err != nil {
+			return protocol.RawRequest{}, err
 		}
 	}
 	if m["store"] == false {
@@ -262,6 +301,9 @@ func convertTools(m, dst object, in, out protocol.ID) error {
 		}
 		switch out {
 		case "messages":
+			if t["strict"] == false {
+				delete(t, "strict")
+			}
 			t["input_schema"] = t["parameters"]
 			delete(t, "parameters")
 		case "chat":
@@ -349,6 +391,22 @@ func convertHistory(m, dst object, in, out protocol.ID) error {
 		return unsupported("empty history")
 	}
 	var history []any
+	// Messages groups the text and parallel calls of an assistant turn,
+	// then all results in the following user turn. Keep block order intact.
+	appendBlock := func(role string, block object) {
+		if n := len(history); n > 0 {
+			last := obj(history[n-1])
+			if last["role"] == role {
+				blocks := list(last["content"])
+				if text, ok := last["content"].(string); ok {
+					blocks = []any{object{"type": "text", "text": text}}
+				}
+				last["content"] = append(blocks, block)
+				return
+			}
+		}
+		history = append(history, object{"role": role, "content": []any{block}})
+	}
 	var instructions []string
 	appendText := func(role, text string) error {
 		switch role {
@@ -358,6 +416,10 @@ func convertHistory(m, dst object, in, out protocol.ID) error {
 			}
 			instructions = append(instructions, text)
 		case "assistant", "user":
+			if out == "messages" && len(history) > 0 && obj(history[len(history)-1])["role"] == role {
+				appendBlock(role, object{"type": "text", "text": text})
+				return nil
+			}
 			message := object{"role": role, "content": text}
 			if out == "responses" {
 				kind := "input_text"
@@ -398,7 +460,7 @@ func convertHistory(m, dst object, in, out protocol.ID) error {
 		}
 		switch out {
 		case "messages":
-			history = append(history, object{"role": "assistant", "content": []any{wire}})
+			appendBlock("assistant", wire)
 		case "chat":
 			if len(history) == 0 || obj(history[len(history)-1])["role"] != "assistant" {
 				history = append(history, object{"role": "assistant", "content": nil})
@@ -411,6 +473,18 @@ func convertHistory(m, dst object, in, out protocol.ID) error {
 		return nil
 	}
 	appendResult := func(id string, result any) error {
+		if in == "responses" && list(result) != nil {
+			var parts []string
+			for _, v := range list(result) {
+				p := obj(v)
+				text, ok := p["text"].(string)
+				if !ok || p["type"] != "input_text" || only(p, "type", "text") != nil {
+					return unsupported("tool result block")
+				}
+				parts = append(parts, text)
+			}
+			result = strings.Join(parts, "\n")
+		}
 		text, ok := result.(string)
 		if !ok || id == "" {
 			return unsupported("tool result")
@@ -418,7 +492,8 @@ func convertHistory(m, dst object, in, out protocol.ID) error {
 		var item object
 		switch out {
 		case "messages":
-			item = object{"role": "user", "content": []any{object{"type": "tool_result", "tool_use_id": id, "content": text}}}
+			appendBlock("user", object{"type": "tool_result", "tool_use_id": id, "content": text})
+			return nil
 		case "responses":
 			item = object{"type": "function_call_output", "call_id": id, "output": text}
 		default:
@@ -463,6 +538,13 @@ func convertHistory(m, dst object, in, out protocol.ID) error {
 				p := obj(b)
 				switch p["type"] {
 				case "input_text", "output_text", "text":
+					if in == "responses" && p["type"] == "output_text" {
+						for _, k := range []string{"annotations", "logprobs"} {
+							if entries, ok := p[k].([]any); ok && len(entries) == 0 {
+								delete(p, k)
+							}
+						}
+					}
 					if err := only(p, "type", "text"); err != nil {
 						return err
 					}
