@@ -61,12 +61,9 @@ type Request struct {
 	AdapterVersion string
 	Account        Account
 	Model          string
-	// Optional Core-resolved connection endpoint. Empty uses the platform's
-	// configured endpoint; it is not a protocol name or routing identity.
-	Endpoint     string
-	Deadline     time.Time
-	Input        protocol.Input
-	Continuation *Continuation
+	Deadline       time.Time
+	Input          protocol.Input
+	Continuation   *Continuation
 }
 
 type Evidence string

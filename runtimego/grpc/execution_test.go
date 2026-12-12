@@ -164,7 +164,7 @@ func TestExecutionTransportCancelsWhenSinkFails(t *testing.T) {
 }
 
 func TestExecutionDecodeRejectsUnknownOrTrailingFields(t *testing.T) {
-	for _, data := range []string{`{"obsolete":true}`, `{} {}`} {
+	for _, data := range []string{`{"obsolete":true}`, `{"Endpoint":"https://example.test"}`, `{} {}`} {
 		if err := decodeExecution([]byte(data), &execution.Request{}); err == nil {
 			t.Fatal("accepted invalid payload", data)
 		}
