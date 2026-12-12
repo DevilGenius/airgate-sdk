@@ -80,9 +80,6 @@ func TestUpstreamRegistrationNeverExposesClient(t *testing.T) {
 	if _, err := r.Client(iface); !errors.Is(err, ErrAdapterUnavailable) {
 		t.Fatalf("unregistered client direction exposed: %v", err)
 	}
-	if _, err := r.ResolveBridge(iface, iface); !errors.Is(err, ErrAdapterUnavailable) {
-		t.Fatal("missing direction silently accepted")
-	}
 }
 
 func TestDirectionResolutionAndFrozenDiscovery(t *testing.T) {
@@ -95,14 +92,18 @@ func TestDirectionResolutionAndFrozenDiscovery(t *testing.T) {
 	}
 	c.interfaces[0] = testInterface("changed")
 	c.version = "changed"
-	bridge, err := r.ResolveBridge(cIface, uIface)
+	client, err := r.Client(cIface)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bridge.Client.Version != "c1" || bridge.Upstream.Version != "u1" {
+	upstream, err := r.Upstream(uIface)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if client.Version != "c1" || upstream.Version != "u1" {
 		t.Fatal("discovery metadata not frozen")
 	}
-	bridge.Client.Version = "local-change"
+	client.Version = "local-change"
 	stored, err := r.Client(cIface)
 	if err != nil || stored.Version != "c1" {
 		t.Fatal("binding copy mutated registry")
@@ -141,17 +142,5 @@ func TestRegistryRejectsInvalidAndDuplicateRegistration(t *testing.T) {
 	a := &dualAdapter{upstreamOnly{version: "1", interfaces: []Interface{iface}}}
 	if _, err := NewRegistry([]ClientAdapter{a}, []UpstreamAdapter{a}); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestBridgeRejectsDifferentOperations(t *testing.T) {
-	c, u := testInterface("c"), testInterface("u")
-	u.Operation = "search"
-	r, err := NewRegistry([]ClientAdapter{&clientOnly{version: "1", interfaces: []Interface{c}}}, []UpstreamAdapter{&upstreamOnly{version: "1", interfaces: []Interface{u}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := r.ResolveBridge(c, u); err == nil {
-		t.Fatal("different operation silently bridged")
 	}
 }

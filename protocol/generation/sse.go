@@ -36,7 +36,7 @@ func (r *SSEReader) Read() (frame, data []byte, err error) {
 		frame = append(frame, line...)
 		frame = append(frame, '\n')
 		if len(line) == 0 {
-			return frame, sseData(frame), nil
+			return frame, SSEData(frame), nil
 		}
 	}
 	if err := r.lines.Err(); err != nil {
@@ -48,7 +48,8 @@ func (r *SSEReader) Read() (frame, data []byte, err error) {
 	return nil, nil, io.EOF
 }
 
-func sseData(frame []byte) []byte {
+// SSEData joins the data lines of a complete frame, ignoring SSE metadata.
+func SSEData(frame []byte) []byte {
 	var data []byte
 	var joined []byte
 	for line := range bytes.SplitSeq(frame, []byte("\n")) {

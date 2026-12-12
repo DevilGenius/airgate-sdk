@@ -118,27 +118,3 @@ func (r *Registry) Upstream(iface Interface) (UpstreamBinding, error) {
 	}
 	return UpstreamBinding{}, fmt.Errorf("%w: upstream %+v", ErrAdapterUnavailable, iface)
 }
-
-type Bridge struct {
-	Client   ClientBinding
-	Upstream UpstreamBinding
-}
-
-// ResolveBridge resolves only the semantic path, before upstream admission.
-// Presence proves direction availability, not preservation of every request
-// feature: capability checks and conversion errors remain mandatory. Native
-// passthrough is selected separately and must not be forced through this API.
-func (r *Registry) ResolveBridge(client, upstream Interface) (Bridge, error) {
-	c, err := r.Client(client)
-	if err != nil {
-		return Bridge{}, err
-	}
-	u, err := r.Upstream(upstream)
-	if err != nil {
-		return Bridge{}, err
-	}
-	if client.Operation != upstream.Operation {
-		return Bridge{}, errors.New("bridge operation mismatch")
-	}
-	return Bridge{Client: c, Upstream: u}, nil
-}
