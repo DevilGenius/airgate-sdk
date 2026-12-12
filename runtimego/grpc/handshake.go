@@ -2,9 +2,9 @@ package grpc
 
 import "github.com/hashicorp/go-plugin"
 
-// Handshake v2 requires plan-owned model fallback; v1 peers are rejected.
+// Reject peers built before the wire field renumbering, before decoding any RPC.
 var Handshake = plugin.HandshakeConfig{
-	ProtocolVersion:  2,
+	ProtocolVersion:  3,
 	MagicCookieKey:   "AIRGATE_PLUGIN",
 	MagicCookieValue: "airgate-v1",
 }

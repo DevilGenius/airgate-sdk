@@ -24,9 +24,6 @@ type wsGatewayServiceClient struct {
 func (c wsGatewayServiceClient) GetPlatform(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.StringResponse, error) {
 	return nil, nil
 }
-func (c wsGatewayServiceClient) GetModels(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.ModelsResponse, error) {
-	return nil, nil
-}
 func (c wsGatewayServiceClient) GetRoutes(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.RoutesResponse, error) {
 	return nil, nil
 }

@@ -10,28 +10,23 @@ import (
 
 // Catalog reads a complete candidate catalog; an RPC failure never becomes an
 // empty successful catalog. The caller owns the overall preparation deadline.
-func (c *GatewayGRPCClient) Catalog(ctx context.Context) (string, []sdk.ModelInfo, []sdk.RouteDefinition, error) {
+func (c *GatewayGRPCClient) Catalog(ctx context.Context) (string, []sdk.RouteDefinition, error) {
 	p, err := c.gateway.GetPlatform(ctx, &pb.Empty{})
 	if err != nil {
-		return "", nil, nil, err
-	}
-	m, err := c.gateway.GetModels(ctx, &pb.Empty{})
-	if err != nil {
-		return "", nil, nil, err
+		return "", nil, err
 	}
 	r, err := c.gateway.GetRoutes(ctx, &pb.Empty{})
 	if err != nil {
-		return "", nil, nil, err
+		return "", nil, err
 	}
 	routes := make([]sdk.RouteDefinition, len(r.Routes))
 	for i, route := range r.Routes {
 		routes[i] = sdk.RouteDefinition{Method: route.Method, Path: route.Path, Description: route.Description, Metadata: route.Metadata}
 	}
-	models := convertModels(m.Models)
 	c.mu.Lock()
-	c.cachedPlatform, c.cachedModels, c.cachedRoutes = p.Value, models, routes
+	c.cachedPlatform, c.cachedRoutes = p.Value, routes
 	c.mu.Unlock()
-	return p.Value, models, routes, nil
+	return p.Value, routes, nil
 }
 
 func (c *ExtensionGRPCClient) MigrateContext(ctx context.Context) error {

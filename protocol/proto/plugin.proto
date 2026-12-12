@@ -26,7 +26,6 @@ service PluginService {
 
 service GatewayService {
     rpc GetPlatform(Empty) returns (StringResponse);
-    rpc GetModels(Empty) returns (ModelsResponse);
     rpc GetRoutes(Empty) returns (RoutesResponse);
     rpc Forward(ForwardRequest) returns (ForwardOutcome);
     rpc ForwardStream(ForwardRequest) returns (stream ForwardChunk);
@@ -229,19 +228,6 @@ message InitRequest {
 
 // ==================== 网关消息 ====================
 
-message ModelInfoProto {
-    string id = 1;
-    string name = 2;
-    int64  context_window = 3;
-    int64  max_output_tokens = 4;
-    repeated string capabilities = 5;
-    map<string, string> metadata = 6;
-}
-
-message ModelsResponse {
-    repeated ModelInfoProto models = 1;
-}
-
 message RouteDefinitionProto {
     string method = 1;
     string path = 2;
@@ -263,14 +249,13 @@ message AccountProto {
 }
 
 message ForwardRequest {
-    reserved 1, 2, 3, 4, 5, 6; // 保留历史字段号，避免 wire 级复用
-    bytes  body = 7;
-    map<string, HeaderValues> headers = 8;
-    string model = 9;
-    bool   stream = 10;
-    AccountProto account = 11;
-    DispatchPlanProto dispatch_plan = 12;
-    bool trace_final_error = 13;
+    bytes  body = 1;
+    map<string, HeaderValues> headers = 2;
+    string model = 3;
+    bool   stream = 4;
+    AccountProto account = 5;
+    DispatchPlanProto dispatch_plan = 6;
+    bool trace_final_error = 7;
 }
 
 message DispatchPlanProto {
@@ -313,37 +298,27 @@ message Usage {
     double billing_multiplier = 4;
     string currency = 5;
     string summary = 6;
-    // 请求进入插件到收到首个上游事件的耗时。字段号 7 保留旧 first_token_ms
-    // 的 wire 兼容语义，旧插件升级期间仍会被新 Core 解释为首事件延迟。
+    // 请求进入插件到收到首个上游事件的耗时。
     int64  first_event_ms = 7;
-    map<string, string> metadata = 11;
-    int64  input_tokens = 12;
-    int64  output_tokens = 13;
-    int64  cached_input_tokens = 14;
-    int64  cache_creation_tokens = 15;
-    int64  reasoning_output_tokens = 18;
-    double input_price = 22;
-    double output_price = 23;
-    double cached_input_price = 24;
-    double cache_creation_price = 25;
-    double input_cost = 27;
-    double output_cost = 28;
-    double cached_input_cost = 29;
-    double cache_creation_cost = 30;
-    string reasoning_effort = 35;
+    map<string, string> metadata = 8;
+    int64  input_tokens = 9;
+    int64  output_tokens = 10;
+    int64  cached_input_tokens = 11;
+    int64  cache_creation_tokens = 12;
+    int64  reasoning_output_tokens = 13;
+    double input_price = 14;
+    double output_price = 15;
+    double cached_input_price = 16;
+    double cache_creation_price = 17;
+    double input_cost = 18;
+    double output_cost = 19;
+    double cached_input_cost = 20;
+    double cache_creation_cost = 21;
+    string reasoning_effort = 22;
     // 请求进入插件到收到首个真实输出 token/工具调用内容的耗时（TTFT）。
-    int64  first_token_ms = 36;
+    int64  first_token_ms = 23;
     // WebSocket 建连耗时；非 WebSocket 上游保持 0。
-    int64  ws_dial_ms = 37;
-    BillingAdjustments billing = 38;
-    reserved 8, 9, 10, 16, 17, 19, 20, 21, 26, 31, 32, 33, 34;
-}
-
-// Optional scalars preserve explicit zero versus absent adjustments.
-message BillingAdjustments {
-    optional double charge_override = 1;
-    optional double charge_addon = 2;
-    optional double api_key_base_cost = 3;
+    int64  ws_dial_ms = 24;
 }
 
 // ForwardOutcome 插件对一次 Forward 的完整判决结果。
@@ -358,10 +333,8 @@ message ForwardOutcome {
     string failover_scope = 8;
     FinalErrorDiagnostic final_error_diagnostic = 9;
     bool safety_rejected = 10;
-    reserved 11;
-    reserved "reroute_client_model";
     // Failure condition only; Core selects the target from DispatchPlan.
-    string model_fallback_reason = 12;
+    string model_fallback_reason = 11;
 }
 
 message OutboundRequestDiagnostic {
@@ -461,8 +434,7 @@ message WebSocketConnectInfo {
     map<string, HeaderValues> headers = 3;
     string remote_addr    = 4;
     string connection_id  = 5;
-    reserved 6, 7, 8, 9, 10, 11; // 保留历史字段号，避免 wire 级复用
-    AccountProto account = 12;
+    AccountProto account = 6;
 }
 
 // ==================== 前端资源 ====================
@@ -544,15 +516,14 @@ message MiddlewareRequest {
     string platform         = 5;
     string model            = 6;
     bool   stream           = 7;
-    reserved 8;
 
     // metadata KV bag：供多个 middleware 之间传递上下文。
     // 命名空间规则由 Core 管理，插件不应依赖未声明的敏感字段。
-    map<string, string> metadata = 9;
+    map<string, string> metadata = 8;
 
     // === 按需字段（声明了 middleware.read_body capability 的插件才会收到）===
-    bytes request_body                         = 100;
-    map<string, HeaderValues> request_headers  = 101;
+    bytes request_body                         = 9;
+    map<string, HeaderValues> request_headers  = 10;
 }
 
 // MiddlewareEvent OnForwardEnd 的输入：完整的请求 + 响应元数据。
@@ -565,22 +536,21 @@ message MiddlewareEvent {
     string platform    = 5;
     string model       = 6;
     bool   stream      = 7;
-    reserved 8;
-
-    // === 响应结果 ===
-    int64  status_code    = 20;
-    int64  duration_ms    = 21;
-    Usage  usage          = 22;
-    string error_kind     = 23; // "" / "upstream_5xx" / "timeout" / "no_account" / ...
-    string error_msg      = 24; // 限长 512，见 core 实现
 
     // metadata 延续自 OnForwardBegin 的 bag
-    map<string, string> metadata = 40;
+    map<string, string> metadata = 8;
+
+    // === 响应结果 ===
+    int64  status_code    = 9;
+    int64  duration_ms    = 10;
+    Usage  usage          = 11;
+    string error_kind     = 12; // "" / "upstream_5xx" / "timeout" / "no_account" / ...
+    string error_msg      = 13; // 限长 512，见 core 实现
 
     // === 按需字段（声明了 middleware.read_body capability 的插件才会收到）===
     // 流式响应时 response_body 只给摘要（首次非空 chunk 拼装）。
-    bytes response_body                         = 100;
-    map<string, HeaderValues> response_headers  = 101;
+    bytes response_body                         = 14;
+    map<string, HeaderValues> response_headers  = 15;
 }
 
 // MiddlewareDecision OnForwardBegin 的输出：放行 / 拒绝 / 改请求。
@@ -593,14 +563,14 @@ message MiddlewareDecision {
     Action action = 1;
 
     // action=DENY 时的错误码 / 文案（对用户可见）
-    int32  deny_status_code = 10; // 默认 403 if Action=DENY and 未指定
-    string deny_message     = 11;
+    int32  deny_status_code = 2; // 默认 403 if Action=DENY and 未指定
+    string deny_message     = 3;
 
     // action=MUTATE 时要追加/覆盖的请求头
-    map<string, HeaderValues> set_headers = 20;
+    map<string, HeaderValues> set_headers = 4;
 
     // 贯穿式 metadata：无论 allow/deny/mutate，都能往 bag 里写东西供后续 middleware / End 使用
-    map<string, string> metadata = 30;
+    map<string, string> metadata = 5;
 }
 
 // ==================== 事件消息 ====================
@@ -678,7 +648,6 @@ message TaskTypesResponse {
     repeated string types = 1;
 }
 
-// Kept at the end to preserve generated message indexes for existing messages.
 message ConfigFieldOptionProto {
     string value = 1;
     string label = 2;

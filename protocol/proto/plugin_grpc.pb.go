@@ -434,7 +434,6 @@ var PluginService_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	GatewayService_GetPlatform_FullMethodName     = "/airgate.plugin.v1.GatewayService/GetPlatform"
-	GatewayService_GetModels_FullMethodName       = "/airgate.plugin.v1.GatewayService/GetModels"
 	GatewayService_GetRoutes_FullMethodName       = "/airgate.plugin.v1.GatewayService/GetRoutes"
 	GatewayService_Forward_FullMethodName         = "/airgate.plugin.v1.GatewayService/Forward"
 	GatewayService_ForwardStream_FullMethodName   = "/airgate.plugin.v1.GatewayService/ForwardStream"
@@ -447,7 +446,6 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type GatewayServiceClient interface {
 	GetPlatform(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*StringResponse, error)
-	GetModels(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ModelsResponse, error)
 	GetRoutes(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*RoutesResponse, error)
 	Forward(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (*ForwardOutcome, error)
 	ForwardStream(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ForwardChunk], error)
@@ -468,16 +466,6 @@ func (c *gatewayServiceClient) GetPlatform(ctx context.Context, in *Empty, opts 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StringResponse)
 	err := c.cc.Invoke(ctx, GatewayService_GetPlatform_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *gatewayServiceClient) GetModels(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*ModelsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ModelsResponse)
-	err := c.cc.Invoke(ctx, GatewayService_GetModels_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -551,7 +539,6 @@ type GatewayService_HandleWebSocketClient = grpc.BidiStreamingClient[WebSocketFr
 // for forward compatibility.
 type GatewayServiceServer interface {
 	GetPlatform(context.Context, *Empty) (*StringResponse, error)
-	GetModels(context.Context, *Empty) (*ModelsResponse, error)
 	GetRoutes(context.Context, *Empty) (*RoutesResponse, error)
 	Forward(context.Context, *ForwardRequest) (*ForwardOutcome, error)
 	ForwardStream(*ForwardRequest, grpc.ServerStreamingServer[ForwardChunk]) error
@@ -570,9 +557,6 @@ type UnimplementedGatewayServiceServer struct{}
 
 func (UnimplementedGatewayServiceServer) GetPlatform(context.Context, *Empty) (*StringResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPlatform not implemented")
-}
-func (UnimplementedGatewayServiceServer) GetModels(context.Context, *Empty) (*ModelsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetModels not implemented")
 }
 func (UnimplementedGatewayServiceServer) GetRoutes(context.Context, *Empty) (*RoutesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRoutes not implemented")
@@ -624,24 +608,6 @@ func _GatewayService_GetPlatform_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(GatewayServiceServer).GetPlatform(ctx, req.(*Empty))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _GatewayService_GetModels_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(Empty)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(GatewayServiceServer).GetModels(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: GatewayService_GetModels_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(GatewayServiceServer).GetModels(ctx, req.(*Empty))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -728,10 +694,6 @@ var GatewayService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPlatform",
 			Handler:    _GatewayService_GetPlatform_Handler,
-		},
-		{
-			MethodName: "GetModels",
-			Handler:    _GatewayService_GetModels_Handler,
 		},
 		{
 			MethodName: "GetRoutes",

@@ -194,8 +194,6 @@ type Usage struct {
 	CachedInputCost       float64           `json:"cached_input_cost,omitempty"`
 	CacheCreationCost     float64           `json:"cache_creation_cost,omitempty"`
 	Metadata              map[string]string `json:"metadata,omitempty"`
-	// Core applies rates and ledger writes; Metadata is not a billing API.
-	Billing *BillingAdjustments `json:"billing,omitempty"`
 }
 
 // ForwardOutcome 是插件对一次 Forward 的完整判决结果。

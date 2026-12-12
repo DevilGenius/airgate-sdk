@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.0
 // - protoc             v5.29.5
-// source: protocol/proto/execution.proto
+// source: execution.proto
 
 package proto
 
@@ -165,5 +165,5 @@ var ExecutionService_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 	},
-	Metadata: "protocol/proto/execution.proto",
+	Metadata: "execution.proto",
 }

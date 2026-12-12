@@ -23,25 +23,6 @@ func (s *GatewayGRPCServer) GetPlatform(_ context.Context, _ *pb.Empty) (*pb.Str
 	return &pb.StringResponse{Value: s.Impl.Platform()}, nil
 }
 
-func (s *GatewayGRPCServer) GetModels(_ context.Context, _ *pb.Empty) (*pb.ModelsResponse, error) {
-	models := s.Impl.Models()
-	resp := &pb.ModelsResponse{}
-	if len(models) > 0 {
-		resp.Models = make([]*pb.ModelInfoProto, 0, len(models))
-	}
-	for _, m := range models {
-		resp.Models = append(resp.Models, &pb.ModelInfoProto{
-			Id:              m.ID,
-			Name:            m.Name,
-			ContextWindow:   int64(m.ContextWindow),
-			MaxOutputTokens: int64(m.MaxOutputTokens),
-			Capabilities:    m.Capabilities,
-			Metadata:        m.Metadata,
-		})
-	}
-	return resp, nil
-}
-
 func (s *GatewayGRPCServer) GetRoutes(_ context.Context, _ *pb.Empty) (*pb.RoutesResponse, error) {
 	routes := s.Impl.Routes()
 	resp := &pb.RoutesResponse{}
@@ -271,13 +252,6 @@ func usageToProto(u sdk.Usage) *pb.Usage {
 		CachedInputCost:       u.CachedInputCost,
 		CacheCreationCost:     u.CacheCreationCost,
 	}
-	if u.Billing != nil {
-		out.Billing = &pb.BillingAdjustments{
-			ChargeOverride: cloneBillingAmount(u.Billing.ChargeOverride),
-			ChargeAddon:    cloneBillingAmount(u.Billing.ChargeAddon),
-			ApiKeyBaseCost: cloneBillingAmount(u.Billing.APIKeyBaseCost),
-		}
-	}
 	return out
 }
 
@@ -308,22 +282,7 @@ func usageFromProto(p *pb.Usage) sdk.Usage {
 		CachedInputCost:       p.CachedInputCost,
 		CacheCreationCost:     p.CacheCreationCost,
 	}
-	if p.Billing != nil {
-		out.Billing = &sdk.BillingAdjustments{
-			ChargeOverride: cloneBillingAmount(p.Billing.ChargeOverride),
-			ChargeAddon:    cloneBillingAmount(p.Billing.ChargeAddon),
-			APIKeyBaseCost: cloneBillingAmount(p.Billing.ApiKeyBaseCost),
-		}
-	}
 	return out
-}
-
-func cloneBillingAmount(value *float64) *float64 {
-	if value == nil {
-		return nil
-	}
-	copy := *value
-	return &copy
 }
 
 func protoHeadersToHTTP(ph map[string]*pb.HeaderValues) http.Header {

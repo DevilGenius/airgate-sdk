@@ -84,9 +84,6 @@ type stubGatewayServiceClient struct {
 func (c *stubGatewayServiceClient) GetPlatform(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.StringResponse, error) {
 	return nil, nil
 }
-func (c *stubGatewayServiceClient) GetModels(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.ModelsResponse, error) {
-	return nil, nil
-}
 func (c *stubGatewayServiceClient) GetRoutes(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.RoutesResponse, error) {
 	return nil, nil
 }
@@ -114,7 +111,6 @@ func (p stubGatewayPlugin) Init(sdk.PluginContext) error                        
 func (p stubGatewayPlugin) Start(context.Context) error                              { return nil }
 func (p stubGatewayPlugin) Stop(context.Context) error                               { return nil }
 func (p stubGatewayPlugin) Platform() string                                         { return "test" }
-func (p stubGatewayPlugin) Models() []sdk.ModelInfo                                  { return nil }
 func (p stubGatewayPlugin) Routes() []sdk.RouteDefinition                            { return nil }
 func (p stubGatewayPlugin) ValidateAccount(context.Context, map[string]string) error { return nil }
 func (p stubGatewayPlugin) HandleWebSocket(context.Context, sdk.WebSocketConn) (sdk.ForwardOutcome, error) {

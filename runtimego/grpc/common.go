@@ -370,22 +370,6 @@ func (b *pluginBase) HandleHTTPRequest(ctx context.Context, method, path, query 
 	return int(resp.StatusCode), protoHeadersToHTTP(resp.Headers), resp.Body, nil
 }
 
-// convertModels 将 proto ModelInfoProto 列表转为 SDK ModelInfo 列表
-func convertModels(pbModels []*pb.ModelInfoProto) []sdk.ModelInfo {
-	models := make([]sdk.ModelInfo, len(pbModels))
-	for i, m := range pbModels {
-		models[i] = sdk.ModelInfo{
-			ID:              m.Id,
-			Name:            m.Name,
-			ContextWindow:   int(m.ContextWindow),
-			MaxOutputTokens: int(m.MaxOutputTokens),
-			Capabilities:    m.Capabilities,
-			Metadata:        m.Metadata,
-		}
-	}
-	return models
-}
-
 func dispatchDSLFromProto(protoDSL *pb.DispatchDSLProto) sdk.DispatchDSL {
 	if protoDSL == nil || len(protoDSL.Rules) == 0 {
 		return sdk.DispatchDSL{}

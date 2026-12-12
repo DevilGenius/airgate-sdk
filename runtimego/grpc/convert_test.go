@@ -293,50 +293,11 @@ func TestBuildAccount_EmptyCredentials(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// convertModels
-// ---------------------------------------------------------------------------
-
-func TestConvertModels(t *testing.T) {
-	pbModels := []*pb.ModelInfoProto{
-		{
-			Id:              "gpt-4",
-			Name:            "GPT-4",
-			ContextWindow:   8192,
-			MaxOutputTokens: 4096,
-			Capabilities:    []string{sdk.ModelCapChat},
-			Metadata: map[string]string{
-				"family": "gpt",
-			},
-		},
-	}
-
-	models := convertModels(pbModels)
-
-	if len(models) != 1 {
-		t.Fatalf("expected 1 model, got %d", len(models))
-	}
-	expected := sdk.ModelInfo{
-		ID:              "gpt-4",
-		Name:            "GPT-4",
-		ContextWindow:   8192,
-		MaxOutputTokens: 4096,
-		Capabilities:    []string{sdk.ModelCapChat},
-		Metadata: map[string]string{
-			"family": "gpt",
-		},
-	}
-	if !reflect.DeepEqual(models[0], expected) {
-		t.Fatalf("convertModels mismatch:\n  got:  %+v\n  want: %+v", models[0], expected)
-	}
-}
-
-func TestConvertModels_Empty(t *testing.T) {
-	if models := convertModels(nil); len(models) != 0 {
-		t.Fatalf("expected 0 models for nil input, got %d", len(models))
-	}
-	if models := convertModels([]*pb.ModelInfoProto{}); len(models) != 0 {
-		t.Fatalf("expected 0 models for empty slice, got %d", len(models))
+func TestGatewayServiceDoesNotPublishModels(t *testing.T) {
+	for _, method := range pb.GatewayService_ServiceDesc.Methods {
+		if method.MethodName == "GetModels" {
+			t.Fatal("model discovery is not a gateway catalog RPC")
+		}
 	}
 }
 

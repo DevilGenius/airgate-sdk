@@ -92,8 +92,6 @@ func TestGeneratedMessagesGettersAndProtoMethods(t *testing.T) {
 		&FrontendPageProto{Path: "/x"},
 		&FrontendWidgetProto{Slot: "slot"},
 		&InitRequest{Config: map[string]string{"k": "v"}},
-		&ModelInfoProto{Id: "model"},
-		&ModelsResponse{Models: []*ModelInfoProto{{Id: "model"}}},
 		&RouteDefinitionProto{Method: "GET"},
 		&RoutesResponse{Routes: []*RouteDefinitionProto{{Path: "/x"}}},
 		&AccountProto{Id: 1},
@@ -199,7 +197,6 @@ func TestGeneratedGRPCClientsAndRegistration(t *testing.T) {
 
 	gateway := NewGatewayServiceClient(conn)
 	_, _ = gateway.GetPlatform(context.Background(), &Empty{})
-	_, _ = gateway.GetModels(context.Background(), &Empty{})
 	_, _ = gateway.GetRoutes(context.Background(), &Empty{})
 	_, _ = gateway.Forward(context.Background(), &ForwardRequest{})
 	_, _ = gateway.ForwardStream(context.Background(), &ForwardRequest{})
@@ -270,7 +267,6 @@ func TestGeneratedGRPCUnaryHandlers(t *testing.T) {
 		{"PluginHealthCheck", _PluginService_HealthCheck_Handler},
 		{"PluginHandleRequest", _PluginService_HandleRequest_Handler},
 		{"GatewayGetPlatform", _GatewayService_GetPlatform_Handler},
-		{"GatewayGetModels", _GatewayService_GetModels_Handler},
 		{"GatewayGetRoutes", _GatewayService_GetRoutes_Handler},
 		{"GatewayForward", _GatewayService_Forward_Handler},
 		{"GatewayValidateAccount", _GatewayService_ValidateAccount_Handler},
@@ -392,9 +388,6 @@ func (*generatedHandlerServer) HandleRequest(context.Context, *HttpRequest) (*Ht
 }
 func (*generatedHandlerServer) GetPlatform(context.Context, *Empty) (*StringResponse, error) {
 	return &StringResponse{Value: "test"}, nil
-}
-func (*generatedHandlerServer) GetModels(context.Context, *Empty) (*ModelsResponse, error) {
-	return &ModelsResponse{Models: []*ModelInfoProto{{Id: "model"}}}, nil
 }
 func (*generatedHandlerServer) GetRoutes(context.Context, *Empty) (*RoutesResponse, error) {
 	return &RoutesResponse{Routes: []*RouteDefinitionProto{{Path: "/v1/"}}}, nil

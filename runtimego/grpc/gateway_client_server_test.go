@@ -27,16 +27,6 @@ func (p *metadataGatewayPlugin) Init(sdk.PluginContext) error { return nil }
 func (p *metadataGatewayPlugin) Start(context.Context) error  { return nil }
 func (p *metadataGatewayPlugin) Stop(context.Context) error   { return nil }
 func (p *metadataGatewayPlugin) Platform() string             { return "openai" }
-func (p *metadataGatewayPlugin) Models() []sdk.ModelInfo {
-	return []sdk.ModelInfo{{
-		ID:              "gpt-5",
-		Name:            "GPT-5",
-		ContextWindow:   128000,
-		MaxOutputTokens: 16000,
-		Capabilities:    []string{sdk.ModelCapChat},
-		Metadata:        map[string]string{"family": "gpt"},
-	}}
-}
 func (p *metadataGatewayPlugin) Routes() []sdk.RouteDefinition {
 	return []sdk.RouteDefinition{{Method: "POST", Path: "/v1/chat/completions", Description: "chat", Metadata: map[string]string{"kind": "chat"}}}
 }
@@ -63,10 +53,6 @@ func TestGatewayGRPCServerMetadataAndValidate(t *testing.T) {
 	platform, err := server.GetPlatform(context.Background(), &pb.Empty{})
 	if err != nil || platform.Value != "openai" {
 		t.Fatalf("GetPlatform() = %+v, %v", platform, err)
-	}
-	models, err := server.GetModels(context.Background(), &pb.Empty{})
-	if err != nil || len(models.Models) != 1 || models.Models[0].Id != "gpt-5" {
-		t.Fatalf("GetModels() = %+v, %v", models, err)
 	}
 	routes, err := server.GetRoutes(context.Background(), &pb.Empty{})
 	if err != nil || len(routes.Routes) != 1 || routes.Routes[0].Path != "/v1/chat/completions" {
@@ -183,14 +169,12 @@ func TestStreamWriterZeroAndChunkedWrites(t *testing.T) {
 
 type testGatewayServiceClient struct {
 	platformResp *pb.StringResponse
-	modelsResp   *pb.ModelsResponse
 	routesResp   *pb.RoutesResponse
 	forwardResp  *pb.ForwardOutcome
 	stream       grpc.ServerStreamingClient[pb.ForwardChunk]
 	err          error
 
 	platformCalls int
-	modelsCalls   int
 	routesCalls   int
 	forwardReq    *pb.ForwardRequest
 	validateReq   *pb.CredentialsRequest
@@ -202,13 +186,6 @@ func (c *testGatewayServiceClient) GetPlatform(context.Context, *pb.Empty, ...gr
 		return nil, c.err
 	}
 	return c.platformResp, nil
-}
-func (c *testGatewayServiceClient) GetModels(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.ModelsResponse, error) {
-	c.modelsCalls++
-	if c.err != nil {
-		return nil, c.err
-	}
-	return c.modelsResp, nil
 }
 func (c *testGatewayServiceClient) GetRoutes(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.RoutesResponse, error) {
 	c.routesCalls++
@@ -244,7 +221,6 @@ func (c *testGatewayServiceClient) HandleWebSocket(context.Context, ...grpc.Call
 func TestGatewayGRPCClientMetadataCacheAndInvalidate(t *testing.T) {
 	fake := &testGatewayServiceClient{
 		platformResp: &pb.StringResponse{Value: "openai"},
-		modelsResp:   &pb.ModelsResponse{Models: []*pb.ModelInfoProto{{Id: "gpt-5", Name: "GPT-5"}}},
 		routesResp:   &pb.RoutesResponse{Routes: []*pb.RouteDefinitionProto{{Method: "POST", Path: "/chat"}}},
 	}
 	client := &GatewayGRPCClient{gateway: fake}
@@ -255,19 +231,15 @@ func TestGatewayGRPCClientMetadataCacheAndInvalidate(t *testing.T) {
 	if got := client.Platform(); got != "openai" || fake.platformCalls != 1 {
 		t.Fatalf("Platform cache got=%q calls=%d", got, fake.platformCalls)
 	}
-	if models := client.Models(); len(models) != 1 || models[0].ID != "gpt-5" || fake.modelsCalls != 1 {
-		t.Fatalf("Models() = %+v calls=%d", models, fake.modelsCalls)
-	}
 	if routes := client.Routes(); len(routes) != 1 || routes[0].Path != "/chat" || fake.routesCalls != 1 {
 		t.Fatalf("Routes() = %+v calls=%d", routes, fake.routesCalls)
 	}
 
 	client.InvalidateCache()
 	_ = client.Platform()
-	_ = client.Models()
 	_ = client.Routes()
-	if fake.platformCalls != 2 || fake.modelsCalls != 2 || fake.routesCalls != 2 {
-		t.Fatalf("cache was not invalidated: platform=%d models=%d routes=%d", fake.platformCalls, fake.modelsCalls, fake.routesCalls)
+	if fake.platformCalls != 2 || fake.routesCalls != 2 {
+		t.Fatalf("cache was not invalidated: platform=%d routes=%d", fake.platformCalls, fake.routesCalls)
 	}
 }
 
@@ -276,9 +248,6 @@ func TestGatewayGRPCClientMetadataErrorsReturnZeroValues(t *testing.T) {
 	client := &GatewayGRPCClient{gateway: fake}
 	if got := client.Platform(); got != "" {
 		t.Fatalf("Platform on error = %q", got)
-	}
-	if got := client.Models(); got != nil {
-		t.Fatalf("Models on error = %+v", got)
 	}
 	if got := client.Routes(); got != nil {
 		t.Fatalf("Routes on error = %+v", got)

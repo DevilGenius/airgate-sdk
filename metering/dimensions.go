@@ -19,6 +19,7 @@ const (
 	OutputVideoSeconds = "output_video_seconds"
 	InputVideoFrames   = "input_video_frames"
 	OutputVideoFrames  = "output_video_frames"
+	GenerationRequests = "generation_requests"
 	SearchRequests     = "search_requests"
 )
 
@@ -49,7 +50,7 @@ func StandardUnit(dimension string) (Unit, bool) {
 		return Seconds, true
 	case InputVideoFrames, OutputVideoFrames:
 		return Frames, true
-	case SearchRequests:
+	case GenerationRequests, SearchRequests:
 		return Requests, true
 	default:
 		return "", false

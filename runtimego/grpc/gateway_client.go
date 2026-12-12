@@ -20,7 +20,6 @@ type GatewayGRPCClient struct {
 
 	mu             sync.RWMutex
 	cachedPlatform string
-	cachedModels   []sdk.ModelInfo
 	cachedRoutes   []sdk.RouteDefinition
 }
 
@@ -30,7 +29,6 @@ func (c *GatewayGRPCClient) InvalidateCache() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.cachedPlatform = ""
-	c.cachedModels = nil
 	c.cachedRoutes = nil
 	c.invalidateInfoCache()
 }
@@ -53,27 +51,6 @@ func (c *GatewayGRPCClient) Platform() string {
 	c.cachedPlatform = resp.Value
 	c.mu.Unlock()
 	return resp.Value
-}
-
-func (c *GatewayGRPCClient) Models() []sdk.ModelInfo {
-	c.mu.RLock()
-	if c.cachedModels != nil {
-		defer c.mu.RUnlock()
-		return c.cachedModels
-	}
-	c.mu.RUnlock()
-
-	ctx, cancel := withTimeout()
-	defer cancel()
-	resp, err := c.gateway.GetModels(ctx, &pb.Empty{})
-	if err != nil {
-		return nil
-	}
-	models := convertModels(resp.Models)
-	c.mu.Lock()
-	c.cachedModels = models
-	c.mu.Unlock()
-	return models
 }
 
 func (c *GatewayGRPCClient) Routes() []sdk.RouteDefinition {

@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        v5.29.5
-// source: protocol/proto/execution.proto
+// source: execution.proto
 
 package proto
 
@@ -29,7 +29,7 @@ type ExecutionDescribeRequest struct {
 
 func (x *ExecutionDescribeRequest) Reset() {
 	*x = ExecutionDescribeRequest{}
-	mi := &file_protocol_proto_execution_proto_msgTypes[0]
+	mi := &file_execution_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41,7 +41,7 @@ func (x *ExecutionDescribeRequest) String() string {
 func (*ExecutionDescribeRequest) ProtoMessage() {}
 
 func (x *ExecutionDescribeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_proto_execution_proto_msgTypes[0]
+	mi := &file_execution_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -54,7 +54,7 @@ func (x *ExecutionDescribeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionDescribeRequest.ProtoReflect.Descriptor instead.
 func (*ExecutionDescribeRequest) Descriptor() ([]byte, []int) {
-	return file_protocol_proto_execution_proto_rawDescGZIP(), []int{0}
+	return file_execution_proto_rawDescGZIP(), []int{0}
 }
 
 type ExecutionDescription struct {
@@ -66,7 +66,7 @@ type ExecutionDescription struct {
 
 func (x *ExecutionDescription) Reset() {
 	*x = ExecutionDescription{}
-	mi := &file_protocol_proto_execution_proto_msgTypes[1]
+	mi := &file_execution_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -78,7 +78,7 @@ func (x *ExecutionDescription) String() string {
 func (*ExecutionDescription) ProtoMessage() {}
 
 func (x *ExecutionDescription) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_proto_execution_proto_msgTypes[1]
+	mi := &file_execution_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -91,7 +91,7 @@ func (x *ExecutionDescription) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionDescription.ProtoReflect.Descriptor instead.
 func (*ExecutionDescription) Descriptor() ([]byte, []int) {
-	return file_protocol_proto_execution_proto_rawDescGZIP(), []int{1}
+	return file_execution_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *ExecutionDescription) GetJson() []byte {
@@ -111,7 +111,7 @@ type ExecutionRequest struct {
 
 func (x *ExecutionRequest) Reset() {
 	*x = ExecutionRequest{}
-	mi := &file_protocol_proto_execution_proto_msgTypes[2]
+	mi := &file_execution_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -123,7 +123,7 @@ func (x *ExecutionRequest) String() string {
 func (*ExecutionRequest) ProtoMessage() {}
 
 func (x *ExecutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_proto_execution_proto_msgTypes[2]
+	mi := &file_execution_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -136,7 +136,7 @@ func (x *ExecutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionRequest.ProtoReflect.Descriptor instead.
 func (*ExecutionRequest) Descriptor() ([]byte, []int) {
-	return file_protocol_proto_execution_proto_rawDescGZIP(), []int{2}
+	return file_execution_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ExecutionRequest) GetJson() []byte {
@@ -167,7 +167,7 @@ type ExecutionFrame struct {
 
 func (x *ExecutionFrame) Reset() {
 	*x = ExecutionFrame{}
-	mi := &file_protocol_proto_execution_proto_msgTypes[3]
+	mi := &file_execution_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -179,7 +179,7 @@ func (x *ExecutionFrame) String() string {
 func (*ExecutionFrame) ProtoMessage() {}
 
 func (x *ExecutionFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_proto_execution_proto_msgTypes[3]
+	mi := &file_execution_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -192,7 +192,7 @@ func (x *ExecutionFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionFrame.ProtoReflect.Descriptor instead.
 func (*ExecutionFrame) Descriptor() ([]byte, []int) {
-	return file_protocol_proto_execution_proto_rawDescGZIP(), []int{3}
+	return file_execution_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ExecutionFrame) GetValue() isExecutionFrame_Value {
@@ -251,11 +251,11 @@ func (*ExecutionFrame_SemanticJson) isExecutionFrame_Value() {}
 
 func (*ExecutionFrame_ResultJson) isExecutionFrame_Value() {}
 
-var File_protocol_proto_execution_proto protoreflect.FileDescriptor
+var File_execution_proto protoreflect.FileDescriptor
 
-const file_protocol_proto_execution_proto_rawDesc = "" +
+const file_execution_proto_rawDesc = "" +
 	"\n" +
-	"\x1eprotocol/proto/execution.proto\x12\x14airgate.execution.v1\"\x1a\n" +
+	"\x0fexecution.proto\x12\x14airgate.execution.v1\"\x1a\n" +
 	"\x18ExecutionDescribeRequest\"*\n" +
 	"\x14ExecutionDescription\x12\x12\n" +
 	"\x04json\x18\x01 \x01(\fR\x04json\"\\\n" +
@@ -275,25 +275,25 @@ const file_protocol_proto_execution_proto_rawDesc = "" +
 	"\aExecute\x12&.airgate.execution.v1.ExecutionRequest\x1a$.airgate.execution.v1.ExecutionFrame0\x01B3Z1github.com/DevilGenius/airgate-sdk/protocol/protob\x06proto3"
 
 var (
-	file_protocol_proto_execution_proto_rawDescOnce sync.Once
-	file_protocol_proto_execution_proto_rawDescData []byte
+	file_execution_proto_rawDescOnce sync.Once
+	file_execution_proto_rawDescData []byte
 )
 
-func file_protocol_proto_execution_proto_rawDescGZIP() []byte {
-	file_protocol_proto_execution_proto_rawDescOnce.Do(func() {
-		file_protocol_proto_execution_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_protocol_proto_execution_proto_rawDesc), len(file_protocol_proto_execution_proto_rawDesc)))
+func file_execution_proto_rawDescGZIP() []byte {
+	file_execution_proto_rawDescOnce.Do(func() {
+		file_execution_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_execution_proto_rawDesc), len(file_execution_proto_rawDesc)))
 	})
-	return file_protocol_proto_execution_proto_rawDescData
+	return file_execution_proto_rawDescData
 }
 
-var file_protocol_proto_execution_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
-var file_protocol_proto_execution_proto_goTypes = []any{
+var file_execution_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_execution_proto_goTypes = []any{
 	(*ExecutionDescribeRequest)(nil), // 0: airgate.execution.v1.ExecutionDescribeRequest
 	(*ExecutionDescription)(nil),     // 1: airgate.execution.v1.ExecutionDescription
 	(*ExecutionRequest)(nil),         // 2: airgate.execution.v1.ExecutionRequest
 	(*ExecutionFrame)(nil),           // 3: airgate.execution.v1.ExecutionFrame
 }
-var file_protocol_proto_execution_proto_depIdxs = []int32{
+var file_execution_proto_depIdxs = []int32{
 	0, // 0: airgate.execution.v1.ExecutionService.Describe:input_type -> airgate.execution.v1.ExecutionDescribeRequest
 	2, // 1: airgate.execution.v1.ExecutionService.Execute:input_type -> airgate.execution.v1.ExecutionRequest
 	1, // 2: airgate.execution.v1.ExecutionService.Describe:output_type -> airgate.execution.v1.ExecutionDescription
@@ -305,13 +305,13 @@ var file_protocol_proto_execution_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_protocol_proto_execution_proto_init() }
-func file_protocol_proto_execution_proto_init() {
-	if File_protocol_proto_execution_proto != nil {
+func init() { file_execution_proto_init() }
+func file_execution_proto_init() {
+	if File_execution_proto != nil {
 		return
 	}
-	file_protocol_proto_execution_proto_msgTypes[2].OneofWrappers = []any{}
-	file_protocol_proto_execution_proto_msgTypes[3].OneofWrappers = []any{
+	file_execution_proto_msgTypes[2].OneofWrappers = []any{}
+	file_execution_proto_msgTypes[3].OneofWrappers = []any{
 		(*ExecutionFrame_NativeChunk)(nil),
 		(*ExecutionFrame_SemanticJson)(nil),
 		(*ExecutionFrame_ResultJson)(nil),
@@ -320,17 +320,17 @@ func file_protocol_proto_execution_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_proto_execution_proto_rawDesc), len(file_protocol_proto_execution_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_execution_proto_rawDesc), len(file_execution_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_protocol_proto_execution_proto_goTypes,
-		DependencyIndexes: file_protocol_proto_execution_proto_depIdxs,
-		MessageInfos:      file_protocol_proto_execution_proto_msgTypes,
+		GoTypes:           file_execution_proto_goTypes,
+		DependencyIndexes: file_execution_proto_depIdxs,
+		MessageInfos:      file_execution_proto_msgTypes,
 	}.Build()
-	File_protocol_proto_execution_proto = out.File
-	file_protocol_proto_execution_proto_goTypes = nil
-	file_protocol_proto_execution_proto_depIdxs = nil
+	File_execution_proto = out.File
+	file_execution_proto_goTypes = nil
+	file_execution_proto_depIdxs = nil
 }
