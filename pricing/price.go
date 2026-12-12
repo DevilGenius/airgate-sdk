@@ -80,6 +80,7 @@ type Plan struct {
 }
 
 func (p *Plan) Key() string          { return p.key }
+func (p *Plan) Currency() string     { return p.currency }
 func (p *Plan) SchemaDigest() string { return p.schemaDigest }
 
 func schemeDigest(s metering.Scheme) string {
@@ -129,7 +130,7 @@ func Compile(spec Spec, scheme metering.Scheme) (*Plan, error) {
 	if spec.Scheme != scheme.ID || spec.Version != scheme.Version {
 		return nil, errors.New("price and metering schema mismatch")
 	}
-	// Freeze the definition, including optional defaults and caller-owned maps.
+	// Freeze the definition, including defaults and caller-owned maps.
 	data, err := json.Marshal(scheme)
 	if err != nil {
 		return nil, err
@@ -163,13 +164,11 @@ func Compile(spec Spec, scheme metering.Scheme) (*Plan, error) {
 	count := 1
 	for _, name := range names {
 		a := domains[name]
-		compiled := attribute{name: name, values: map[string]int{}, defaultIndex: -1, stride: count}
+		compiled := attribute{name: name, values: map[string]int{}, stride: count}
 		for i, v := range a.Values {
 			compiled.values[v] = i
 		}
-		if a.Default != nil {
-			compiled.defaultIndex = compiled.values[*a.Default]
-		}
+		compiled.defaultIndex = compiled.values[*a.Default]
 		p.attributes = append(p.attributes, compiled)
 		count *= len(a.Values)
 	}
@@ -302,6 +301,11 @@ type Cost struct {
 	Currency string
 	// Amount is exact; rounding belongs to the ledger's currency policy.
 	Amount *big.Rat
+	// DimensionCosts maps each dimension to its exact cost at the selected tier, not its unit rate.
+	DimensionCosts map[string]*big.Rat
+	// Provisional amounts cover only known quantities. Declared selector
+	// defaults alone do not make an amount provisional.
+	Provisional bool
 }
 
 // Compatible reports whether the same normalized usage can price both plans.
@@ -316,15 +320,13 @@ func (p *Plan) Calculate(usage metering.Measurement) (Cost, error) {
 	if usage.CacheTTLSeconds != nil && p.definition.CacheTTL == nil {
 		return Cost{}, ErrUnsupportedCacheTTL
 	}
-	if !usage.Complete {
-		return Cost{}, ErrIncompleteUsage
-	}
+	provisional := !usage.Complete
 	if usage.Scheme != p.scheme || usage.Version != p.version {
 		return Cost{}, errors.New("measurement scheme does not match price")
 	}
 	if len(p.bands) > 0 {
 		sum := new(big.Rat)
-		present := map[string]bool{}
+		// Select the band from known quantities; missing dimensions stay absent.
 		for _, item := range usage.Items {
 			for d, v := range item.Dimensions {
 				if p.tierDimensions[d] {
@@ -332,26 +334,20 @@ func (p *Plan) Calculate(usage metering.Measurement) (Cost, error) {
 					if err != nil {
 						return Cost{}, fmt.Errorf("usage.%s: %w", d, err)
 					}
-					present[d] = true
 					sum.Add(sum, quantity)
 				}
 			}
 		}
-		for d := range p.tierDimensions {
-			if !present[d] {
-				return Cost{}, fmt.Errorf("%w: tier sum dimension %s", ErrIncompleteUsage, d)
-			}
-		}
 		index := sort.Search(len(p.bands), func(i int) bool { return p.bands[i].from.Cmp(sum) > 0 }) - 1
 		if index >= 0 {
-			return p.bands[index].plan.Calculate(usage)
+			p = p.bands[index].plan
 		}
 	}
-	seen := make([]bool, len(p.dimensions))
-	total := new(big.Rat)
+	dimensionCosts := make(map[string]*big.Rat, len(p.dimensions))
 	for i, item := range usage.Items {
 		if len(item.Dimensions) == 0 {
-			return Cost{}, ErrIncompleteUsage
+			provisional = true
+			continue
 		}
 		slot, err := p.selectSlot(item.Attributes, usage.CacheTTLSeconds)
 		if err != nil {
@@ -370,16 +366,22 @@ func (p *Plan) Calculate(usage metering.Measurement) (Cost, error) {
 			if standard && unit != metering.Seconds && !quantity.IsInt() {
 				return Cost{}, fmt.Errorf("usage.%s: integer quantity required", dimension)
 			}
-			seen[index] = true
-			total.Add(total, new(big.Rat).Mul(quantity, p.table[index][slot]))
+			amount := quantity.Mul(quantity, p.table[index][slot])
+			if previous := dimensionCosts[dimension]; previous != nil {
+				amount.Add(amount, previous)
+			}
+			dimensionCosts[dimension] = amount
 		}
 	}
-	for i, present := range seen {
-		if !present {
-			return Cost{}, fmt.Errorf("%w: %s", ErrIncompleteUsage, p.definition.Dimensions[i])
-		}
+	if len(dimensionCosts) == 0 {
+		return Cost{}, ErrIncompleteUsage
 	}
-	return Cost{PriceKey: p.key, Currency: p.currency, Amount: total}, nil
+	provisional = provisional || len(dimensionCosts) != len(p.dimensions)
+	total := new(big.Rat)
+	for _, amount := range dimensionCosts {
+		total.Add(total, amount)
+	}
+	return Cost{PriceKey: p.key, Currency: p.currency, Amount: total, DimensionCosts: dimensionCosts, Provisional: provisional}, nil
 }
 
 func (p *Plan) selectSlot(values map[string]string, ttl *int64) (int, error) {
@@ -403,9 +405,6 @@ func (p *Plan) selectSlot(values map[string]string, ttl *int64) (int, error) {
 			if !ok {
 				return 0, fmt.Errorf("attribute %s=%q violates metering domain", a.name, value)
 			}
-		}
-		if index < 0 {
-			return 0, fmt.Errorf("required metering attribute %s missing", a.name)
 		}
 		slot += index * a.stride
 	}

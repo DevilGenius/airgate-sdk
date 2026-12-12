@@ -93,11 +93,15 @@ func TestContractViolationsAreNotFallbackPrices(t *testing.T) {
 	a := scheme.Attributes["service_tier"]
 	a.Default = nil
 	scheme.Attributes["service_tier"] = a
+	if _, err := Compile(spec, scheme); err == nil {
+		t.Fatal("selector without default accepted")
+	}
+	spec, scheme = coveredPrice()
 	p, err := Compile(spec, scheme)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, attrs := range []map[string]string{nil, {"service_tier": "unknown"}, {"service_tier": "standard", "new_attribute": "x"}} {
+	for _, attrs := range []map[string]string{{"service_tier": "unknown"}, {"service_tier": "standard", "new_attribute": "x"}} {
 		cost, err := p.Calculate(metering.Measurement{Scheme: scheme.ID, Version: 1, Complete: true, Items: []metering.Item{{Dimensions: map[string]string{"input": "1"}, Attributes: attrs}}})
 		if err == nil || cost.Amount != nil {
 			t.Fatal("invalid metering silently priced")
@@ -109,9 +113,50 @@ func TestContractViolationsAreNotFallbackPrices(t *testing.T) {
 	}
 }
 
+func TestPartialQuantitiesUseKnownBandAndSelectors(t *testing.T) {
+	spec, scheme := tierFixture()
+	p, err := Compile(spec, scheme)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		dims map[string]string
+		want string
+	}{
+		{map[string]string{"input": "272000", "output": "2"}, "816010"},
+		{map[string]string{"output": "3"}, "6"},
+		{map[string]string{"cache_read": "10"}, "10"},
+	} {
+		for _, complete := range []bool{false, true} {
+			u := metering.Measurement{Scheme: scheme.ID, Version: 1, Complete: complete, Items: []metering.Item{{Dimensions: tc.dims}}}
+			cost, err := p.Calculate(u)
+			if err != nil || !cost.Provisional || cost.Amount.RatString() != tc.want || len(cost.DimensionCosts) != len(tc.dims) {
+				t.Fatal(tc, cost, err)
+			}
+		}
+	}
+}
+
+func TestMissingTierUsesSelectedQuantityBand(t *testing.T) {
+	spec, scheme := coveredPrice()
+	spec.Tiering = &Tiering{Sum: []string{"input"}, Bands: []Band{{From: "10", Rates: []Rate{{Dimension: "input", Per: "1", Amount: "3"}}}}}
+	p, err := Compile(spec, scheme)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := metering.Measurement{Scheme: scheme.ID, Version: 1, Complete: true, Items: []metering.Item{{Dimensions: map[string]string{"input": "10"}}}}
+	if cost, err := p.Calculate(u); err != nil || cost.Amount.RatString() != "30" {
+		t.Fatal(cost, err)
+	}
+	u.Items[0].Dimensions["input"] = "9"
+	if cost, err := p.Calculate(u); err != nil || cost.Provisional || cost.DimensionCosts["input"].RatString() != "9" {
+		t.Fatal("wrong band or fallback", cost, err)
+	}
+}
+
 func TestMediaAttributesSelectPerItemRates(t *testing.T) {
 	s := metering.Scheme{ID: "images", Version: 1, Dimensions: []string{metering.OutputImages}, Attributes: map[string]metering.Attribute{
-		"image_size": {Values: []string{"small", "large"}}, "image_quality": {Values: []string{"standard", "high"}}}}
+		"image_size": {Values: []string{"small", "large"}, Default: new("small")}, "image_quality": {Values: []string{"standard", "high"}, Default: new("standard")}}}
 	p := Spec{Key: "image", Scheme: s.ID, Version: 1, Currency: "USD"}
 	for i, size := range []string{"small", "large"} {
 		for j, quality := range []string{"standard", "high"} {

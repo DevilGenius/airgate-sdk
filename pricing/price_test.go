@@ -48,7 +48,7 @@ func TestUnknownUsageIsNotFree(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, usage := range []metering.Measurement{
-		{Scheme: "tokens", Version: 1, Complete: false, Items: []metering.Item{{Dimensions: map[string]string{"input": "0"}}}},
+		{Scheme: "tokens", Version: 1, Complete: false, Items: []metering.Item{{}}},
 		{Scheme: "tokens", Version: 1, Complete: true},
 	} {
 		if _, err := p.Calculate(usage); !errors.Is(err, ErrIncompleteUsage) {

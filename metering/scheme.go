@@ -7,11 +7,11 @@ import (
 
 const TTLAttribute = "cache_ttl_seconds"
 
-// Attribute defines a finite pricing domain. Nil Default makes it required;
-// an explicit default must be in Values. No inferred standard/ordinary tier.
+// Attribute defines a finite pricing domain. Every selector must declare
+// its fallback explicitly; domain ordering is never pricing policy.
 type Attribute struct {
 	Values  []string `json:"values"`
-	Default *string  `json:"default,omitempty"`
+	Default *string  `json:"default"`
 }
 
 type CacheTTL struct {
@@ -57,8 +57,8 @@ func (s Scheme) Validate() error {
 			}
 			seen[v] = true
 		}
-		if a.Default != nil && !seen[*a.Default] {
-			return fmt.Errorf("default outside domain for %s", name)
+		if a.Default == nil || !seen[*a.Default] {
+			return fmt.Errorf("explicit default within domain required for %s", name)
 		}
 		combinations *= len(a.Values)
 		if combinations > 4096 {

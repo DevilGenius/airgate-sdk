@@ -8,8 +8,10 @@ type Measurement struct {
 	Version int    `json:"version"`
 	// Items partition consumption by pricing attributes. They are not repeated
 	// cumulative snapshots; each consumed quantity appears exactly once.
-	Items    []Item `json:"items"`
-	Complete bool   `json:"complete"`
+	Items []Item `json:"items"`
+	// Incomplete measurements can still carry billable quantities. Never
+	// synthesize zero observations for counters the provider did not report.
+	Complete bool `json:"complete"`
 	// One optional retention duration for this measurement, in seconds.
 	// Omission selects the configured default; explicit values must be positive.
 	CacheTTLSeconds *int64 `json:"cache_ttl_seconds,omitempty"`
