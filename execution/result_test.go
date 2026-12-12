@@ -34,7 +34,7 @@ func TestResultRejectsContradictoryEvidence(t *testing.T) {
 // Keep the execution result deliberately closed: accounting additions need an
 // explicit contract review, not a generic metadata/expense escape hatch.
 func TestResultContainsOnlyExecutionAndUsageFacts(t *testing.T) {
-	want := map[string]bool{"Status": true, "Evidence": true, "Failure": true, "Usage": true, "Continuation": true}
+	want := map[string]bool{"Status": true, "Evidence": true, "Failure": true, "Usage": true, "Timing": true, "Continuation": true}
 	typ := reflect.TypeOf(Result{})
 	if typ.NumField() != len(want) {
 		t.Fatalf("unexpected execution result shape: %d fields", typ.NumField())

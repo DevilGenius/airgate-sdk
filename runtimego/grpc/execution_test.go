@@ -104,6 +104,7 @@ func wireRequest() execution.Request {
 }
 
 func TestExecutionTransportNativeAndUsage(t *testing.T) {
+	wantTiming := execution.Timing{WSDialMs: 12, FirstEventMs: 34, FirstTokenMs: 56}
 	body := bytes.Repeat([]byte("x"), executionChunkLimit+17)
 	req := wireRequest()
 	req.Input.Native.Headers = map[string]string{"provider-version": "v1"}
@@ -114,7 +115,7 @@ func TestExecutionTransportNativeAndUsage(t *testing.T) {
 		if err := sink.Emit(ctx, protocol.Output{Native: &protocol.RawChunk{Data: body}}); err != nil {
 			return execution.Result{}, err
 		}
-		return execution.Result{Status: execution.Completed, Evidence: execution.Executed, Usage: &metering.Measurement{Scheme: "test", Version: 1, Complete: true, Items: []metering.Item{{Dimensions: map[string]string{"input": "2"}}}}}, nil
+		return execution.Result{Status: execution.Completed, Evidence: execution.Executed, Timing: wantTiming, Usage: &metering.Measurement{Scheme: "test", Version: 1, Complete: true, Items: []metering.Item{{Dimensions: map[string]string{"input": "2"}}}}}, nil
 	}})
 	if _, err := client.Describe(context.Background()); err != nil {
 		t.Fatal(err)
@@ -126,7 +127,7 @@ func TestExecutionTransportNativeAndUsage(t *testing.T) {
 		_, e := got.Write(out.Native.Data)
 		return e
 	}))
-	if err != nil || !bytes.Equal(got.Bytes(), body) || chunks != 2 || result.Usage == nil || !result.Usage.Complete {
+	if err != nil || !bytes.Equal(got.Bytes(), body) || chunks != 2 || result.Timing != wantTiming || result.Usage == nil || !result.Usage.Complete {
 		t.Fatalf("transport failed: chunks=%d result=%+v err=%v", chunks, result, err)
 	}
 }

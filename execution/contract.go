@@ -133,6 +133,7 @@ type Result struct {
 	Status       Status
 	Evidence     Evidence
 	Failure      *Failure
+	Timing       Timing `json:"timing,omitzero"`
 	Usage        *metering.Measurement
 	Continuation *Continuation
 }
