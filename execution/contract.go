@@ -92,6 +92,7 @@ const (
 	InvalidRequest  FailureClass = "invalid_request"
 	Authentication  FailureClass = "authentication"
 	RateLimited     FailureClass = "rate_limited"
+	QuotaExhausted  FailureClass = "quota_exhausted"
 	Transient       FailureClass = "transient"
 	Unsupported     FailureClass = "unsupported"
 	ContextExceeded FailureClass = "context_exceeded"
@@ -101,12 +102,16 @@ type FailureScope string
 
 const (
 	ScopeAccount           FailureScope = "account"
+	ScopeModelFamily       FailureScope = "model_family"
 	ScopeEndpointParameter FailureScope = "endpoint_parameter"
 )
 
 type Failure struct {
-	Class      FailureClass
-	Scope      FailureScope
+	Class FailureClass
+	Scope FailureScope
+	// HTTPStatus is the observed upstream response, including a rejected
+	// handshake. Zero means no HTTP status was observed, not a synthetic 5xx.
+	HTTPStatus int `json:"http_status,omitempty"`
 	RetryAfter time.Duration
 	Message    string
 }

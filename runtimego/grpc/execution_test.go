@@ -132,6 +132,17 @@ func TestExecutionTransportNativeAndUsage(t *testing.T) {
 	}
 }
 
+func TestExecutionTransportReportsCredentialFailure(t *testing.T) {
+	want := execution.HTTPFailure(429, nil)
+	want.Failure.Scope = execution.ScopeModelFamily
+	want.Failure.RetryAfter = 17 * time.Second
+	client := executionTestClient(t, wireExecutor{run: func(context.Context, execution.Request, execution.Sink) (execution.Result, error) { return want, nil }})
+	got, err := client.Execute(t.Context(), wireRequest(), wireSink(func(context.Context, protocol.Output) error { return errors.New("unexpected output") }))
+	if err != nil || got.Evidence != execution.Rejected || got.Failure == nil || *got.Failure != *want.Failure {
+		t.Fatal(got, err)
+	}
+}
+
 func TestExecutionTransportPreservesUsageOnProviderError(t *testing.T) {
 	client := executionTestClient(t, wireExecutor{run: func(context.Context, execution.Request, execution.Sink) (execution.Result, error) {
 		return execution.Result{Usage: &metering.Measurement{Scheme: "test", Version: 1}}, errors.New("upstream disconnected")
