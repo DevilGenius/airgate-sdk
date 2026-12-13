@@ -14,6 +14,14 @@ SDK 的 `sdkgo/requesttrace` 只采集有界原始诊断，不负责脱敏、持
 
 HTTP SSE 适配器识别 LF、CRLF、裸 CR 行分隔，包括跨读取边界的 CRLF；只在此适配器忽略流式 API 的 `[DONE]` 结束标记，避免覆盖最近载荷。通用 `ObserveEvent` 与 WebSocket 不解释这个标记，按原始载荷采集。采集与过滤都不会改写转发字节。
 
+## 单次执行与健康反馈
+
+插件将服务商错误归一为 `Failure.Class` 和 `Scope`，Core 不匹配提供商文案。`HTTPStatus` 只表示实际 HTTP 响应；错误事件内的状态码和 OAuth 刷新端点状态只用于诊断。`AccountDisabled` 需要明确账号失效的依据，普通 403 或临时刷新失败不能替代该信号。
+
+固定等待时间用 `RetryAfter`。需要递增家族冷却时，由插件在 `ModelAccessDenied` 或 `RateLimited` 上设置 `ScopeModelFamily` 和 `Backoff.StepsMS`，不同时设置 `RetryAfter`。阶梯最多 16 档，严格递增，每档不超过 7 天。Core 按账号与执行模型家族维护计数，到末档后保持末档；同一账号及家族成功时重置计数，不提前解除仍生效的冷却。
+
+`RefreshRequired` 仅表示 OAuth bearer 被 HTTP 401/403 明确拒绝。普通请求由 Core 在预算、执行证据、输出提交和重新准入允许时，签发带 `RefreshCredentials` 的新尝试；插件不能在同一次 `Execute` 内重发生成请求。账号检测只执行一次。流式中断即使保留健康分类，也不能将不确定执行改成拒绝或丢弃已有计量。
+
 ## 协议
 
 `OutboundRequestDiagnostic` 只包含七个字段：transport=1、method=2、url=3、headers=4、body=5、status_code=6、body_original_size=7。该协议尚未发布，因此不保留已移除脱敏字段的编号或名称，也不提供兼容字段。

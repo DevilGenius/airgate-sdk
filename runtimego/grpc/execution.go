@@ -79,6 +79,9 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 	if err := req.Input.Validate(); err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
+	if req.RefreshCredentials && (req.Account.Type != "oauth" || req.Continuation != nil) {
+		return status.Error(codes.InvalidArgument, "credential refresh requires a fresh OAuth attempt")
+	}
 	if req.Deadline.IsZero() {
 		return status.Error(codes.InvalidArgument, "execution deadline required")
 	}
@@ -96,6 +99,9 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 	if executeErr != nil {
 		// Preserve reported usage even if execution returned an error. An error
 		// never proves NotSent and must not enable automatic replay/refund.
+		// Only a previously valid, explicitly classified failure may contribute
+		// health facts. An execution error always removes permission to replay.
+		classified := result.Status == execution.Failed && result.Validate() == nil
 		result.Status = execution.Failed
 		result.Evidence = execution.PossiblyExecuted
 		result.Continuation = nil
@@ -105,7 +111,13 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 			// journaled, whereas the terminal frame's body stays in memory.
 			message = "upstream generation failed"
 		}
-		result.Failure = &execution.Failure{Class: execution.Transient, Message: message}
+		if !classified || result.Validate() != nil {
+			result.Failure = &execution.Failure{Class: execution.Transient, Message: message}
+		} else if len(body) != 0 {
+			failure := *result.Failure
+			failure.Message = message
+			result.Failure = &failure
+		}
 	}
 	b, err := encodeExecution(result)
 	if err != nil {

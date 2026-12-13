@@ -169,6 +169,30 @@ func TestExecutionTransportReportsCredentialFailure(t *testing.T) {
 	}
 }
 
+func TestExecutionFailurePolicySurvivesWireButNeverGrantsReplayOnError(t *testing.T) {
+	for _, interrupted := range []bool{true, false} {
+		client := executionTestClient(t, wireExecutor{run: func(_ context.Context, req execution.Request, _ execution.Sink) (execution.Result, error) {
+			if !req.RefreshCredentials {
+				return execution.Result{}, errors.New("missing refresh authorization")
+			}
+			r := execution.HTTPFailure(400, nil).WithUpstreamError([]byte(`{"error":"provider detail"}`))
+			r.Failure.Class, r.Failure.Scope = execution.ModelAccessDenied, execution.ScopeModelFamily
+			r.Failure.Backoff = &execution.Backoff{StepsMS: []int64{1000, 2000}}
+			if interrupted {
+				return r, errors.New("interrupted")
+			}
+			return r, nil
+		}})
+		req := wireRequest()
+		req.Account.Type = "oauth"
+		req.RefreshCredentials = true
+		r, err := client.Execute(t.Context(), req, wireSink(func(context.Context, protocol.Output) error { return errors.New("unexpected output") }))
+		if err != nil || r.Failure == nil || r.Failure.Class != execution.ModelAccessDenied || r.Failure.Scope != execution.ScopeModelFamily || r.Failure.Backoff.Delay(2) != 2*time.Second || (r.Evidence == execution.PossiblyExecuted) != interrupted {
+			t.Fatal(r, err)
+		}
+	}
+}
+
 func TestExecutionTransportPreservesUpstreamErrors(t *testing.T) {
 	const body = `{"error":{"type":"server_error","message":"private provider detail"}}`
 	client := executionTestClient(t, wireExecutor{run: func(_ context.Context, req execution.Request, _ execution.Sink) (execution.Result, error) {

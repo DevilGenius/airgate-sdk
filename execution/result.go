@@ -24,15 +24,39 @@ func (r Result) Validate() error {
 		if f.RetryAfter < 0 {
 			return errors.New("negative retry delay")
 		}
+		if b := f.Backoff; b != nil {
+			if f.Scope != ScopeModelFamily || (f.Class != ModelAccessDenied && f.Class != RateLimited) || f.RetryAfter != 0 || len(b.StepsMS) == 0 || len(b.StepsMS) > 16 {
+				return errors.New("invalid family backoff")
+			}
+			var last int64
+			for _, ms := range b.StepsMS {
+				if ms <= last || ms > 7*24*60*60*1000 {
+					return errors.New("invalid backoff steps")
+				}
+				last = ms
+			}
+		}
 		switch f.Class {
 		case InvalidRequest, Authentication, RateLimited, QuotaExhausted, Transient, Unsupported, ContextExceeded:
+		case AccountDisabled:
+			if f.Scope != ScopeAccount || r.Status != Failed {
+				return errors.New("invalid account disablement")
+			}
+		case RefreshRequired:
+			if r.Status != Failed || f.Scope != ScopeAccount || r.Evidence != Rejected || (f.HTTPStatus != 401 && f.HTTPStatus != 403) {
+				return errors.New("invalid OAuth refresh request")
+			}
+		case ModelAccessDenied:
+			if f.Scope != ScopeModelFamily || r.Status != Failed {
+				return errors.New("invalid model access rejection")
+			}
 		default:
 			return errors.New("unknown failure class")
 		}
 		switch f.Scope {
 		case "", ScopeAccount:
 		case ScopeModelFamily:
-			if f.Class != Transient && f.Class != RateLimited {
+			if f.Class != Transient && f.Class != RateLimited && f.Class != ModelAccessDenied {
 				return errors.New("invalid model family failure")
 			}
 		case ScopeEndpointParameter:

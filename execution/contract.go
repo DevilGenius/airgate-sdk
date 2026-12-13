@@ -67,6 +67,9 @@ type Request struct {
 	Deadline       time.Time
 	Input          protocol.Input
 	Continuation   *Continuation
+	// RefreshCredentials is authorized only on a fresh, separately admitted
+	// OAuth attempt after the previous bearer was explicitly rejected.
+	RefreshCredentials bool `json:",omitzero"`
 }
 
 type Evidence string
@@ -89,13 +92,16 @@ const (
 type FailureClass string
 
 const (
-	InvalidRequest  FailureClass = "invalid_request"
-	Authentication  FailureClass = "authentication"
-	RateLimited     FailureClass = "rate_limited"
-	QuotaExhausted  FailureClass = "quota_exhausted"
-	Transient       FailureClass = "transient"
-	Unsupported     FailureClass = "unsupported"
-	ContextExceeded FailureClass = "context_exceeded"
+	InvalidRequest    FailureClass = "invalid_request"
+	Authentication    FailureClass = "authentication"
+	AccountDisabled   FailureClass = "account_disabled"    // confirmed, not a generic 403
+	RefreshRequired   FailureClass = "refresh_required"    // rejected OAuth bearer, not a dead account
+	ModelAccessDenied FailureClass = "model_access_denied" // this credential lacks access to this model
+	RateLimited       FailureClass = "rate_limited"
+	QuotaExhausted    FailureClass = "quota_exhausted"
+	Transient         FailureClass = "transient"
+	Unsupported       FailureClass = "unsupported"
+	ContextExceeded   FailureClass = "context_exceeded"
 )
 
 type FailureScope string
@@ -106,6 +112,19 @@ const (
 	ScopeEndpointParameter FailureScope = "endpoint_parameter"
 )
 
+// Backoff is a provider's bounded escalation policy, not permission to
+// replay. Core owns the per-credential/family counter and resets it on success.
+type Backoff struct {
+	StepsMS []int64 `json:"steps_ms"`
+}
+
+func (b Backoff) Delay(step int64) time.Duration {
+	if len(b.StepsMS) == 0 {
+		return 0
+	}
+	return time.Duration(b.StepsMS[min(max(step, 1), int64(len(b.StepsMS)))-1]) * time.Millisecond
+}
+
 type Failure struct {
 	Class FailureClass
 	Scope FailureScope
@@ -113,6 +132,7 @@ type Failure struct {
 	// handshake. Zero means no HTTP status was observed, not a synthetic 5xx.
 	HTTPStatus int `json:"http_status,omitzero"`
 	RetryAfter time.Duration
+	Backoff    *Backoff `json:"backoff,omitzero"`
 	// Message is a safe summary, not the raw provider error. It can be
 	// persisted in the execution journal and exposed to a client.
 	Message string

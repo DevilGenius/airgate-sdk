@@ -74,6 +74,26 @@ func TestUpstreamErrorIsBoundedAndExcludedFromJournalJSON(t *testing.T) {
 	}
 }
 
+func TestBackoffValidation(t *testing.T) {
+	for _, steps := range [][]int64{nil, {0}, {-1}, {1, 1}, {2, 1}, {604800001}, make([]int64, 17)} {
+		r := HTTPFailure(400, nil)
+		r.Failure.Class, r.Failure.Scope = ModelAccessDenied, ScopeModelFamily
+		r.Failure.Backoff = &Backoff{StepsMS: steps}
+		if r.Validate() == nil {
+			t.Fatalf("accepted invalid steps: %v", steps)
+		}
+	}
+	r := HTTPFailure(403, nil)
+	r.Failure.Class, r.Failure.Scope = RefreshRequired, ScopeAccount
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	r.Evidence = PossiblyExecuted
+	if r.Validate() == nil {
+		t.Fatal("refresh after uncertain execution")
+	}
+}
+
 func TestResultRejectsContradictoryEvidence(t *testing.T) {
 	endpoint := &Failure{Class: Unsupported, Scope: ScopeEndpointParameter}
 	for _, result := range []Result{
