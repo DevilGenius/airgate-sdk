@@ -14,7 +14,7 @@ type Measurement struct {
 	Complete bool `json:"complete"`
 	// One optional retention duration for this measurement, in seconds.
 	// Omission selects the configured default; explicit values must be positive.
-	CacheTTLSeconds *int64 `json:"cache_ttl_seconds,omitempty"`
+	CacheTTLSeconds *int64 `json:"cache_ttl_seconds,omitzero"`
 }
 
 // Item groups disjoint quantities with identical pricing attributes. Quantities

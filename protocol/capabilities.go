@@ -10,8 +10,8 @@ import (
 // Zero limits mean unspecified. They never override a finite model limit.
 type Capabilities struct {
 	Features        []string `json:"features,omitempty"`
-	ContextWindow   int64    `json:"context_window,omitempty"`
-	MaxOutputTokens int64    `json:"max_output_tokens,omitempty"`
+	ContextWindow   int64    `json:"context_window,omitzero"`
+	MaxOutputTokens int64    `json:"max_output_tokens,omitzero"`
 }
 
 // Requirements is extracted once by the ingress parser. Input length and
@@ -19,8 +19,8 @@ type Capabilities struct {
 // enforcing unknown lengths requires the provider's tokenizer.
 type Requirements struct {
 	Features        []string `json:"features,omitempty"`
-	InputTokens     *int64   `json:"input_tokens,omitempty"`
-	MaxOutputTokens *int64   `json:"max_output_tokens,omitempty"`
+	InputTokens     *int64   `json:"input_tokens,omitzero"`
+	MaxOutputTokens *int64   `json:"max_output_tokens,omitzero"`
 }
 
 func validateFeatures(features []string) error {

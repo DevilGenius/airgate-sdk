@@ -2,7 +2,7 @@ package sdk
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 )
 
@@ -19,7 +19,7 @@ type RuntimeSpec struct {
 type CallbackSpec struct {
 	Name     string `json:"name"`
 	Listen   string `json:"listen"`
-	Required bool   `json:"required,omitempty"`
+	Required bool   `json:"required,omitzero"`
 }
 type CallbackBinding struct {
 	Available bool   `json:"available"`

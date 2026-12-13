@@ -24,8 +24,8 @@ type PluginEvent struct {
 	Type       string                 `json:"type"`
 	Source     string                 `json:"source,omitempty"`
 	Subject    string                 `json:"subject,omitempty"`
-	UserID     int64                  `json:"user_id,omitempty"`
-	GroupID    int64                  `json:"group_id,omitempty"`
+	UserID     int64                  `json:"user_id,omitzero"`
+	GroupID    int64                  `json:"group_id,omitzero"`
 	Payload    map[string]interface{} `json:"payload,omitempty"`
 	Metadata   map[string]string      `json:"metadata,omitempty"`
 	OccurredAt time.Time              `json:"occurred_at,omitempty"`

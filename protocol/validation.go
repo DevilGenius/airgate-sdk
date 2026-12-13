@@ -1,9 +1,6 @@
 package protocol
 
-import (
-	"encoding/json"
-	"errors"
-)
+import "errors"
 
 func (i Input) Validate() error {
 	mode, err := i.Mode()
@@ -17,7 +14,7 @@ func (i Input) Validate() error {
 	if r.MaxOutputTokens != nil && *r.MaxOutputTokens <= 0 {
 		return errors.New("max_output_tokens must be positive")
 	}
-	if len(r.OutputSchema) > 0 && !json.Valid(r.OutputSchema) {
+	if len(r.OutputSchema) > 0 && !r.OutputSchema.IsValid() {
 		return errors.New("invalid output schema")
 	}
 	for _, m := range r.Messages {
@@ -32,7 +29,7 @@ func (i Input) Validate() error {
 	}
 	names := map[string]bool{}
 	for _, tool := range r.Tools {
-		if tool.Name == "" || names[tool.Name] || !json.Valid(tool.InputSchema) {
+		if tool.Name == "" || names[tool.Name] || !tool.InputSchema.IsValid() {
 			return errors.New("invalid or duplicate tool declaration")
 		}
 		names[tool.Name] = true
@@ -52,7 +49,7 @@ func (i Input) Validate() error {
 }
 
 func (e Extension) validate() error {
-	if e.Origin == "" || e.Name == "" || !json.Valid(e.Data) {
+	if e.Origin == "" || e.Name == "" || !e.Data.IsValid() {
 		return errors.New("extension requires origin, name and valid payload")
 	}
 	return nil
@@ -136,7 +133,7 @@ func (c Content) validate(depth int) error {
 		}
 	}
 	if call := c.ToolCall; call != nil {
-		if call.ID == "" || call.Name == "" || !json.Valid(call.Arguments) {
+		if call.ID == "" || call.Name == "" || !call.Arguments.IsValid() {
 			return errors.New("invalid complete tool call")
 		}
 	}

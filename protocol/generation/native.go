@@ -4,7 +4,8 @@ package generation
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 
 	"github.com/DevilGenius/airgate-sdk/protocol"
@@ -26,7 +27,7 @@ func HTTPPaths(id protocol.ID) []string {
 
 // OutputLimit distinguishes an omitted or null control from a positive
 // integer, and rejects ambiguous aliases before provider-specific rewrites.
-func OutputLimit(fields map[string]json.RawMessage) (string, *int64, error) {
+func OutputLimit(fields map[string]jsontext.Value) (string, *int64, error) {
 	var name string
 	var value *int64
 	for _, key := range []string{"max_tokens", "max_completion_tokens", "max_output_tokens"} {

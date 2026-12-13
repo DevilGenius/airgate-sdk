@@ -38,7 +38,7 @@ type Endpoint struct {
 	MeterScheme  string                `json:"meter_scheme"`
 	MeterVersion int                   `json:"meter_version"`
 	// Capability only; Core still authorizes each continuation and its budget.
-	CommittedContinuation bool `json:"committed_continuation,omitempty"`
+	CommittedContinuation bool `json:"committed_continuation,omitzero"`
 }
 
 type Description struct {
@@ -111,7 +111,7 @@ type Failure struct {
 	Scope FailureScope
 	// HTTPStatus is the observed upstream response, including a rejected
 	// handshake. Zero means no HTTP status was observed, not a synthetic 5xx.
-	HTTPStatus int `json:"http_status,omitempty"`
+	HTTPStatus int `json:"http_status,omitzero"`
 	RetryAfter time.Duration
 	Message    string
 }

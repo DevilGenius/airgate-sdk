@@ -27,13 +27,13 @@ const (
 type ReasoningOptions struct {
 	Mode ReasoningMode `json:"mode,omitempty"`
 	// Effort is open vocabulary; a target must explicitly support its meaning.
-	Effort       *string `json:"effort,omitempty"`
-	BudgetTokens *int64  `json:"budget_tokens,omitempty"`
+	Effort       *string `json:"effort,omitzero"`
+	BudgetTokens *int64  `json:"budget_tokens,omitzero"`
 }
 
 type Sampling struct {
-	Temperature *float64 `json:"temperature,omitempty"`
-	TopP        *float64 `json:"top_p,omitempty"`
+	Temperature *float64 `json:"temperature,omitzero"`
+	TopP        *float64 `json:"top_p,omitzero"`
 	Stop        []string `json:"stop,omitempty"`
 }
 
@@ -51,17 +51,17 @@ type OpaqueState struct {
 	Data   []byte `json:"data"`
 }
 type Reasoning struct {
-	Text    *string `json:"text,omitempty"`
-	Summary *string `json:"summary,omitempty"`
+	Text    *string `json:"text,omitzero"`
+	Summary *string `json:"summary,omitzero"`
 	// Encrypted/redacted state is never rendered as visible reasoning text.
-	Sealed *OpaqueState `json:"sealed,omitempty"`
+	Sealed *OpaqueState `json:"sealed,omitzero"`
 }
 
 type SearchOptions struct {
 	Enabled        bool     `json:"enabled"`
 	AllowedDomains []string `json:"allowed_domains,omitempty"`
 	BlockedDomains []string `json:"blocked_domains,omitempty"`
-	MaxCalls       *int64   `json:"max_calls,omitempty"`
+	MaxCalls       *int64   `json:"max_calls,omitzero"`
 }
 type SearchCall struct {
 	ID    string `json:"id"`
@@ -76,7 +76,7 @@ type SearchHit struct {
 type SearchResult struct {
 	CallID string      `json:"call_id"`
 	Hits   []SearchHit `json:"hits"`
-	Failed bool        `json:"failed,omitempty"`
+	Failed bool        `json:"failed,omitzero"`
 }
 
 // Citation links a block to a source; vendor-specific offset schemes remain
@@ -100,8 +100,8 @@ const (
 // Multiple requested breakpoints do not add multi-TTL metering support.
 type CacheControl struct {
 	Mode       CacheMode `json:"mode"`
-	TTLSeconds *int64    `json:"ttl_seconds,omitempty"`
-	Key        *string   `json:"key,omitempty"`
+	TTLSeconds *int64    `json:"ttl_seconds,omitzero"`
+	Key        *string   `json:"key,omitzero"`
 }
 
 type DeltaKind string

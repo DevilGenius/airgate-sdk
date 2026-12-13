@@ -6,9 +6,9 @@ import "time"
 // Zero means unobserved. FirstEvent and FirstToken share a monotonic origin
 // immediately before the HTTP request or WebSocket dial (including the dial).
 type Timing struct {
-	WSDialMs     int64 `json:"ws_dial_ms,omitempty"`
-	FirstEventMs int64 `json:"first_event_ms,omitempty"`
-	FirstTokenMs int64 `json:"first_token_ms,omitempty"`
+	WSDialMs     int64 `json:"ws_dial_ms,omitzero"`
+	FirstEventMs int64 `json:"first_event_ms,omitzero"`
+	FirstTokenMs int64 `json:"first_token_ms,omitzero"`
 }
 
 // Dialed records a completed WebSocket upgrade only, never an HTTP round trip.

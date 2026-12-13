@@ -43,7 +43,7 @@ type DispatchCandidate struct {
 // DispatchGate 声明当前请求需要的分组操作开关，以及拒绝时的错误响应。
 type DispatchGate struct {
 	RequiredOperation string `json:"required_operation,omitempty"`
-	Status            int    `json:"status,omitempty"`
+	Status            int    `json:"status,omitzero"`
 	ErrorType         string `json:"error_type,omitempty"`
 	Code              string `json:"code,omitempty"`
 	Message           string `json:"message,omitempty"`

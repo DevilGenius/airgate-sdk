@@ -1,19 +1,19 @@
 package grpc
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"sync"
 
-	"github.com/DevilGenius/airgate-sdk/execution"
-	"github.com/DevilGenius/airgate-sdk/protocol"
-	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/DevilGenius/airgate-sdk/execution"
+	"github.com/DevilGenius/airgate-sdk/protocol"
+	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
 )
 
 const executionJSONLimit = 16 << 20
@@ -23,15 +23,7 @@ func decodeExecution(data []byte, value any) error {
 	if len(data) == 0 || len(data) > executionJSONLimit {
 		return errors.New("invalid execution payload size")
 	}
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.DisallowUnknownFields()
-	if err := d.Decode(value); err != nil {
-		return err
-	}
-	if err := d.Decode(new(any)); err != io.EOF {
-		return errors.New("trailing execution payload")
-	}
-	return nil
+	return json.Unmarshal(data, value, json.RejectUnknownMembers(true))
 }
 
 func encodeExecution(value any) ([]byte, error) {

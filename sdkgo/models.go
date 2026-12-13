@@ -72,7 +72,7 @@ type CredentialField struct {
 	Type         string `json:"type"` // text / password / textarea / select
 	Required     bool   `json:"required"`
 	Placeholder  string `json:"placeholder"`
-	EditDisabled bool   `json:"edit_disabled,omitempty"`
+	EditDisabled bool   `json:"edit_disabled,omitzero"`
 }
 
 // AccountType 账号类型声明。

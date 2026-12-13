@@ -30,7 +30,7 @@ type Scheme struct {
 	Dimensions   []string             `json:"dimensions"`
 	Attributes   map[string]Attribute `json:"attributes,omitempty"`
 	Observations []string             `json:"observations,omitempty"`
-	CacheTTL     *CacheTTL            `json:"cache_ttl,omitempty"`
+	CacheTTL     *CacheTTL            `json:"cache_ttl,omitzero"`
 }
 
 // Canonical returns an independent definition for discovery and pricing.

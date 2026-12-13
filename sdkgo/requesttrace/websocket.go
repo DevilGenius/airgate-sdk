@@ -2,7 +2,7 @@ package requesttrace
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 	"sync"
 	"time"
@@ -44,7 +44,9 @@ func (c *WebSocket) WriteMessage(kind int, data []byte) error {
 	}
 	if kind == websocket.TextMessage || kind == websocket.BinaryMessage {
 		method := "message"
-		var envelope struct{ Type string }
+		var envelope struct {
+			Type string `json:"type"`
+		}
 		if json.Unmarshal(data, &envelope) == nil && envelope.Type != "" {
 			method = envelope.Type
 		}
@@ -62,9 +64,6 @@ func (c *WebSocket) WriteMessage(kind int, data []byte) error {
 }
 
 func (c *WebSocket) WriteJSON(value any) error {
-	if fromContext(c.ctx) == nil {
-		return c.conn.WriteJSON(value)
-	}
 	raw, err := json.Marshal(value)
 	if err != nil {
 		return err

@@ -2,7 +2,7 @@ package grpc
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"testing"
 
 	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"

@@ -3,7 +3,7 @@ package devserver
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"io"
 	"maps"
@@ -41,8 +41,8 @@ func (p *ProxyHandler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var fields struct {
-		Model  string
-		Stream bool
+		Model  string `json:"model"`
+		Stream bool   `json:"stream"`
 	}
 	if json.Unmarshal(body, &fields) != nil || fields.Model == "" {
 		http.Error(w, "invalid request or missing model", 400)

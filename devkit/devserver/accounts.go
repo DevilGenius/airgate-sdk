@@ -1,7 +1,8 @@
 package devserver
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"log"
 	"net/http"
 	"os"
@@ -18,7 +19,7 @@ type DevAccount struct {
 	AccountType string            `json:"account_type"`
 	Credentials map[string]string `json:"credentials"`
 	ProxyURL    string            `json:"proxy_url,omitempty"`
-	Weight      int               `json:"weight,omitempty"` // 调度权重，默认 1
+	Weight      int               `json:"weight,omitzero"` // 调度权重，默认 1
 }
 
 // AccountStore JSON 文件存储
@@ -51,7 +52,7 @@ func (s *AccountStore) load() {
 
 func (s *AccountStore) save() {
 	_ = os.MkdirAll(filepath.Dir(s.filePath), 0o755)
-	data, _ := json.MarshalIndent(s.accounts, "", "  ")
+	data, _ := json.Marshal(s.accounts, jsontext.WithIndent("  "), json.Deterministic(true))
 	_ = os.WriteFile(s.filePath, data, 0o644)
 }
 
@@ -143,7 +144,7 @@ func (h *AccountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		if idStr == "" {
-			if err := json.NewEncoder(w).Encode(h.store.List()); err != nil {
+			if err := json.MarshalWrite(w, h.store.List()); err != nil {
 				log.Printf("写入账号列表响应失败: %v", err)
 			}
 		} else {
@@ -153,27 +154,27 @@ func (h *AccountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 				return
 			}
-			if err := json.NewEncoder(w).Encode(a); err != nil {
+			if err := json.MarshalWrite(w, a); err != nil {
 				log.Printf("写入账号详情响应失败: %v", err)
 			}
 		}
 
 	case http.MethodPost:
 		var a DevAccount
-		if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+		if err := json.UnmarshalRead(r.Body, &a); err != nil {
 			http.Error(w, `{"error":"invalid json"}`, http.StatusBadRequest)
 			return
 		}
 		created := h.store.Create(a)
 		w.WriteHeader(http.StatusCreated)
-		if err := json.NewEncoder(w).Encode(created); err != nil {
+		if err := json.MarshalWrite(w, created); err != nil {
 			log.Printf("写入账号创建响应失败: %v", err)
 		}
 
 	case http.MethodPut:
 		id, _ := strconv.ParseInt(idStr, 10, 64)
 		var a DevAccount
-		if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+		if err := json.UnmarshalRead(r.Body, &a); err != nil {
 			http.Error(w, `{"error":"invalid json"}`, http.StatusBadRequest)
 			return
 		}
@@ -182,7 +183,7 @@ func (h *AccountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 			return
 		}
-		if err := json.NewEncoder(w).Encode(updated); err != nil {
+		if err := json.MarshalWrite(w, updated); err != nil {
 			log.Printf("写入账号更新响应失败: %v", err)
 		}
 

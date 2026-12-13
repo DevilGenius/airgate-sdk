@@ -2,7 +2,7 @@ package devserver
 
 import (
 	"embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"io"
 	"io/fs"
@@ -82,7 +82,7 @@ func Run(cfg Config) error {
 		var merged map[string]any
 		_ = json.Unmarshal(data, &merged)
 		merged["routes"] = cfg.Plugin.Routes()
-		if err := json.NewEncoder(w).Encode(merged); err != nil {
+		if err := json.MarshalWrite(w, merged); err != nil {
 			log.Printf("写入插件信息响应失败: %v", err)
 		}
 	})
@@ -123,7 +123,7 @@ func Run(cfg Config) error {
 		} else {
 			result["ok"] = true
 		}
-		if err := json.NewEncoder(w).Encode(result); err != nil {
+		if err := json.MarshalWrite(w, result); err != nil {
 			log.Printf("写入测试结果响应失败: %v", err)
 		}
 	})

@@ -1,7 +1,8 @@
 package protocol
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"math"
 	"reflect"
 	"testing"
@@ -17,7 +18,7 @@ func validSemanticRequest() Request {
 			{SearchResult: &SearchResult{CallID: "search1", Hits: []SearchHit{{ID: "hit1", URL: "https://example.com", Title: "Example"}}}},
 			{Text: ptr("answer"), Citations: []Citation{{SourceID: "hit1", Quote: "quote"}}, Cache: &CacheControl{Mode: CacheEnabled, TTLSeconds: ptr(int64(300))}},
 		}}},
-		Tools:      []Tool{{Name: "lookup", InputSchema: json.RawMessage(`{"type":"object"}`), Strict: ptr(false)}},
+		Tools:      []Tool{{Name: "lookup", InputSchema: jsontext.Value(`{"type":"object"}`), Strict: ptr(false)}},
 		ToolChoice: &ToolChoice{Mode: ToolNamed, Name: "lookup"}, ParallelToolCalls: ptr(false),
 		Reasoning: &ReasoningOptions{Mode: ReasoningEnabled, Effort: ptr("high"), BudgetTokens: ptr(int64(1000))},
 		Sampling:  &Sampling{Temperature: ptr(0.0), TopP: ptr(0.0), Stop: []string{"END"}},

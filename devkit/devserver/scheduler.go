@@ -1,7 +1,7 @@
 package devserver
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log"
 	"net/http"
 	"strconv"
@@ -232,7 +232,7 @@ func (h *SchedulerHandler) getStatus(w http.ResponseWriter) {
 	}
 	status["weights"] = weights
 
-	if err := json.NewEncoder(w).Encode(status); err != nil {
+	if err := json.MarshalWrite(w, status); err != nil {
 		log.Printf("写入调度状态响应失败: %v", err)
 	}
 }
@@ -241,14 +241,14 @@ func (h *SchedulerHandler) setPolicy(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Policy SchedulePolicy `json:"policy"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.UnmarshalRead(r.Body, &req); err != nil {
 		http.Error(w, `{"error":"invalid json"}`, http.StatusBadRequest)
 		return
 	}
 	switch req.Policy {
 	case ScheduleNone, ScheduleWeightedRR:
 		h.scheduler.SetPolicy(req.Policy)
-		if err := json.NewEncoder(w).Encode(map[string]string{"policy": string(req.Policy)}); err != nil {
+		if err := json.MarshalWrite(w, map[string]string{"policy": string(req.Policy)}); err != nil {
 			log.Printf("写入策略切换响应失败: %v", err)
 		}
 	default:
@@ -260,7 +260,7 @@ func (h *SchedulerHandler) setPinned(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		AccountID int64 `json:"account_id"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.UnmarshalRead(r.Body, &req); err != nil {
 		http.Error(w, `{"error":"invalid json"}`, http.StatusBadRequest)
 		return
 	}
@@ -272,7 +272,7 @@ func (h *SchedulerHandler) setPinned(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.scheduler.SetPinned(req.AccountID)
-	if err := json.NewEncoder(w).Encode(map[string]any{"pinned_id": req.AccountID}); err != nil {
+	if err := json.MarshalWrite(w, map[string]any{"pinned_id": req.AccountID}); err != nil {
 		log.Printf("写入固定账号响应失败: %v", err)
 	}
 }
@@ -287,7 +287,7 @@ func (h *SchedulerHandler) setWeight(w http.ResponseWriter, r *http.Request, idS
 	var req struct {
 		Weight int `json:"weight"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := json.UnmarshalRead(r.Body, &req); err != nil {
 		http.Error(w, `{"error":"invalid json"}`, http.StatusBadRequest)
 		return
 	}
@@ -306,7 +306,7 @@ func (h *SchedulerHandler) setWeight(w http.ResponseWriter, r *http.Request, idS
 	h.store.Update(id, *account)
 	log.Printf("[调度] 账号 %d 权重设为 %d", id, req.Weight)
 
-	if err := json.NewEncoder(w).Encode(map[string]any{"id": id, "weight": req.Weight}); err != nil {
+	if err := json.MarshalWrite(w, map[string]any{"id": id, "weight": req.Weight}); err != nil {
 		log.Printf("写入权重设置响应失败: %v", err)
 	}
 }

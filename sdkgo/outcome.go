@@ -166,28 +166,28 @@ type FinalErrorDiagnostic struct {
 // 可配置的厂商计价调整通过 Billing 返回；Metadata 只用于展示/审计，不参与结算。
 type Usage struct {
 	Model                 string            `json:"model,omitempty"`
-	AccountCost           float64           `json:"account_cost,omitempty"`
-	UserCost              float64           `json:"user_cost,omitempty"`
-	BillingMultiplier     float64           `json:"billing_multiplier,omitempty"`
+	AccountCost           float64           `json:"account_cost,omitzero"`
+	UserCost              float64           `json:"user_cost,omitzero"`
+	BillingMultiplier     float64           `json:"billing_multiplier,omitzero"`
 	Currency              string            `json:"currency,omitempty"`
 	Summary               string            `json:"summary,omitempty"`
-	FirstEventMs          int64             `json:"first_event_ms,omitempty"` // 请求进入插件到首个上游事件（FRT）。
-	FirstTokenMs          int64             `json:"first_token_ms,omitempty"` // 请求进入插件到首个真实输出（TTFT）。
-	WSDialMs              int64             `json:"ws_dial_ms,omitempty"`     // WebSocket 建连耗时；非 WS 为 0。
-	InputTokens           int               `json:"input_tokens,omitempty"`
-	OutputTokens          int               `json:"output_tokens,omitempty"`
-	CachedInputTokens     int               `json:"cached_input_tokens,omitempty"`
-	CacheCreationTokens   int               `json:"cache_creation_tokens,omitempty"`
-	ReasoningOutputTokens int               `json:"reasoning_output_tokens,omitempty"`
+	FirstEventMs          int64             `json:"first_event_ms,omitzero"` // 请求进入插件到首个上游事件（FRT）。
+	FirstTokenMs          int64             `json:"first_token_ms,omitzero"` // 请求进入插件到首个真实输出（TTFT）。
+	WSDialMs              int64             `json:"ws_dial_ms,omitzero"`     // WebSocket 建连耗时；非 WS 为 0。
+	InputTokens           int               `json:"input_tokens,omitzero"`
+	OutputTokens          int               `json:"output_tokens,omitzero"`
+	CachedInputTokens     int               `json:"cached_input_tokens,omitzero"`
+	CacheCreationTokens   int               `json:"cache_creation_tokens,omitzero"`
+	ReasoningOutputTokens int               `json:"reasoning_output_tokens,omitzero"`
 	ReasoningEffort       string            `json:"reasoning_effort,omitempty"`
-	InputPrice            float64           `json:"input_price,omitempty"`
-	OutputPrice           float64           `json:"output_price,omitempty"`
-	CachedInputPrice      float64           `json:"cached_input_price,omitempty"`
-	CacheCreationPrice    float64           `json:"cache_creation_price,omitempty"`
-	InputCost             float64           `json:"input_cost,omitempty"`
-	OutputCost            float64           `json:"output_cost,omitempty"`
-	CachedInputCost       float64           `json:"cached_input_cost,omitempty"`
-	CacheCreationCost     float64           `json:"cache_creation_cost,omitempty"`
+	InputPrice            float64           `json:"input_price,omitzero"`
+	OutputPrice           float64           `json:"output_price,omitzero"`
+	CachedInputPrice      float64           `json:"cached_input_price,omitzero"`
+	CacheCreationPrice    float64           `json:"cache_creation_price,omitzero"`
+	InputCost             float64           `json:"input_cost,omitzero"`
+	OutputCost            float64           `json:"output_cost,omitzero"`
+	CachedInputCost       float64           `json:"cached_input_cost,omitzero"`
+	CacheCreationCost     float64           `json:"cache_creation_cost,omitzero"`
 	Metadata              map[string]string `json:"metadata,omitempty"`
 }
 
