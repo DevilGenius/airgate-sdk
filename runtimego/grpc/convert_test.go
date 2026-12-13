@@ -136,19 +136,6 @@ func TestForwardOutcome_RoundTrip(t *testing.T) {
 	}
 }
 
-func TestForwardOutcome_ModelRerouteRoundTrip(t *testing.T) {
-	original := sdk.ForwardOutcome{
-		Kind:                sdk.OutcomeClientError,
-		FailoverScope:       sdk.FailoverScopeModelReroute,
-		ModelFallbackReason: sdk.ModelFallbackContextWindow,
-	}
-	restored := outcomeFromProto(outcomeToProto(original))
-	if restored.Kind != original.Kind || restored.FailoverScope != original.FailoverScope ||
-		restored.ModelFallbackReason != original.ModelFallbackReason {
-		t.Fatalf("model reroute round-trip mismatch: original=%+v restored=%+v", original, restored)
-	}
-}
-
 func TestForwardOutcome_DurationConversion(t *testing.T) {
 	original := sdk.ForwardOutcome{
 		Kind:       sdk.OutcomeAccountRateLimited,
@@ -231,67 +218,6 @@ func TestForwardOutcome_UsageNilVsPresent(t *testing.T) {
 // ---------------------------------------------------------------------------
 // buildAccount
 // ---------------------------------------------------------------------------
-
-func TestBuildAccount_ValidCredentials(t *testing.T) {
-	creds := map[string]string{"api_key": "sk-test", "org_id": "org-123"}
-	credsJSON, _ := json.Marshal(creds)
-
-	req := &pb.ForwardRequest{
-		Account: &pb.AccountProto{
-			Id:              42,
-			Name:            "test-account",
-			Platform:        "openai",
-			Type:            "apikey",
-			CredentialsJson: credsJSON,
-			ProxyUrl:        "http://proxy.local:8080",
-		},
-	}
-
-	account := buildAccount(req)
-
-	if account.ID != 42 {
-		t.Errorf("ID: got %d, want 42", account.ID)
-	}
-	if account.Name != "test-account" {
-		t.Errorf("Name: got %q, want %q", account.Name, "test-account")
-	}
-	if account.Platform != "openai" {
-		t.Errorf("Platform: got %q, want %q", account.Platform, "openai")
-	}
-	if account.Type != "apikey" {
-		t.Errorf("Type: got %q, want %q", account.Type, "apikey")
-	}
-	if !reflect.DeepEqual(account.Credentials, creds) {
-		t.Errorf("Credentials: got %v, want %v", account.Credentials, creds)
-	}
-	if account.ProxyURL != "http://proxy.local:8080" {
-		t.Errorf("ProxyURL: got %q, want %q", account.ProxyURL, "http://proxy.local:8080")
-	}
-}
-
-func TestBuildAccount_NilAccount(t *testing.T) {
-	req := &pb.ForwardRequest{Account: nil}
-	account := buildAccount(req)
-	if account.ID != 0 || account.Name != "" {
-		t.Errorf("expected empty account for nil AccountProto, got %+v", account)
-	}
-}
-
-func TestBuildAccount_EmptyCredentials(t *testing.T) {
-	req := &pb.ForwardRequest{
-		Account: &pb.AccountProto{
-			Id:              1,
-			Name:            "no-creds",
-			CredentialsJson: nil,
-		},
-	}
-
-	account := buildAccount(req)
-
-	if account.Credentials != nil {
-		t.Errorf("expected nil Credentials for empty JSON, got %v", account.Credentials)
-	}
-}
 
 func TestGatewayServiceDoesNotPublishModels(t *testing.T) {
 	for _, method := range pb.GatewayService_ServiceDesc.Methods {

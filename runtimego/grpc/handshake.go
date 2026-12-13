@@ -2,9 +2,9 @@ package grpc
 
 import "github.com/hashicorp/go-plugin"
 
-// Reject peers built before the wire field renumbering, before decoding any RPC.
+// Handshake is shared by Core and all plugin processes.
 var Handshake = plugin.HandshakeConfig{
-	ProtocolVersion:  3,
+	ProtocolVersion:  1,
 	MagicCookieKey:   "AIRGATE_PLUGIN",
 	MagicCookieValue: "airgate-v1",
 }

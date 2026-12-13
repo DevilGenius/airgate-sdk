@@ -66,6 +66,9 @@ func (s *ExecutionServer) Describe(ctx context.Context, _ *pb.ExecutionDescribeR
 }
 
 func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerStreamingServer[pb.ExecutionFrame]) error {
+	if s.Executor == nil {
+		return status.Error(codes.Unimplemented, execution.ErrNotImplemented.Error())
+	}
 	var req execution.Request
 	if err := decodeExecution(wire.Json, &req); err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
@@ -194,6 +197,9 @@ func (c *ExecutionClient) Describe(ctx context.Context) (execution.Description, 
 
 func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
 	var result execution.Result
+	if c == nil || c.client == nil {
+		return result, execution.ErrNotImplemented
+	}
 	if sink == nil {
 		return result, errors.New("execution sink missing")
 	}
@@ -220,10 +226,16 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 	if err != nil {
 		return result, err
 	}
-	finished := false
+	finished, emitted := false, false
 	for {
 		frame, err := stream.Recv()
 		if err == io.EOF && finished {
+			if emitted && (result.Evidence == execution.NotSent || result.Evidence == execution.Rejected) {
+				// A contradictory terminal frame cannot authorize replay, even
+				// when the consumer buffered output without committing it.
+				result.Evidence = execution.PossiblyExecuted
+				return result, errors.New("execution reported no send after emitting output")
+			}
 			return result, result.Validate()
 		}
 		if err != nil {
@@ -260,6 +272,7 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 		if err := out.Validate(); err != nil {
 			return result, err
 		}
+		emitted = true
 		if err := sink.Emit(ctx, out); err != nil {
 			return result, err
 		}

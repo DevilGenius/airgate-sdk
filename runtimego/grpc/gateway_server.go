@@ -2,7 +2,7 @@ package grpc
 
 import (
 	"context"
-	"encoding/json"
+
 	"net/http"
 	"time"
 
@@ -40,39 +40,17 @@ func (s *GatewayGRPCServer) GetRoutes(_ context.Context, _ *pb.Empty) (*pb.Route
 	return resp, nil
 }
 
-func buildAccount(req *pb.ForwardRequest) *sdk.Account {
-	a := req.Account
-	if a == nil {
-		return &sdk.Account{}
-	}
-	var creds map[string]string
-	if len(a.CredentialsJson) > 0 {
-		if err := json.Unmarshal(a.CredentialsJson, &creds); err != nil {
-			creds = make(map[string]string)
-		}
-	}
-	return &sdk.Account{
-		ID:          a.Id,
-		Name:        a.Name,
-		Platform:    a.Platform,
-		Type:        a.Type,
-		Credentials: creds,
-		ProxyURL:    a.ProxyUrl,
-	}
-}
-
 // outcomeToProto 把 SDK 判决转为 proto 消息。
 func outcomeToProto(o sdk.ForwardOutcome) *pb.ForwardOutcome {
 	out := &pb.ForwardOutcome{
-		Kind:                outcomeKindToProto(o.Kind),
-		FailoverScope:       string(o.FailoverScope),
-		ModelFallbackReason: string(o.ModelFallbackReason),
-		Upstream:            upstreamToProto(o.Upstream),
-		DurationMs:          o.Duration.Milliseconds(),
-		RetryAfterMs:        o.RetryAfter.Milliseconds(),
-		Reason:              o.Reason,
-		UpdatedCredentials:  o.UpdatedCredentials,
-		SafetyRejected:      o.SafetyRejected,
+		Kind:               outcomeKindToProto(o.Kind),
+		FailoverScope:      string(o.FailoverScope),
+		Upstream:           upstreamToProto(o.Upstream),
+		DurationMs:         o.Duration.Milliseconds(),
+		RetryAfterMs:       o.RetryAfter.Milliseconds(),
+		Reason:             o.Reason,
+		UpdatedCredentials: o.UpdatedCredentials,
+		SafetyRejected:     o.SafetyRejected,
 	}
 	if o.Usage != nil {
 		out.Usage = usageToProto(*o.Usage)
@@ -89,15 +67,14 @@ func outcomeFromProto(p *pb.ForwardOutcome) sdk.ForwardOutcome {
 		return sdk.ForwardOutcome{}
 	}
 	out := sdk.ForwardOutcome{
-		Kind:                outcomeKindFromProto(p.Kind),
-		FailoverScope:       sdk.FailoverScope(p.FailoverScope),
-		ModelFallbackReason: sdk.ModelFallbackReason(p.ModelFallbackReason),
-		Upstream:            upstreamFromProto(p.Upstream),
-		Duration:            time.Duration(p.DurationMs) * time.Millisecond,
-		RetryAfter:          time.Duration(p.RetryAfterMs) * time.Millisecond,
-		Reason:              p.Reason,
-		UpdatedCredentials:  p.UpdatedCredentials,
-		SafetyRejected:      p.SafetyRejected,
+		Kind:               outcomeKindFromProto(p.Kind),
+		FailoverScope:      sdk.FailoverScope(p.FailoverScope),
+		Upstream:           upstreamFromProto(p.Upstream),
+		Duration:           time.Duration(p.DurationMs) * time.Millisecond,
+		RetryAfter:         time.Duration(p.RetryAfterMs) * time.Millisecond,
+		Reason:             p.Reason,
+		UpdatedCredentials: p.UpdatedCredentials,
+		SafetyRejected:     p.SafetyRejected,
 	}
 	if p.Usage != nil {
 		u := usageFromProto(p.Usage)
@@ -303,116 +280,6 @@ func httpHeadersToProto(h http.Header) map[string]*pb.HeaderValues {
 	return ph
 }
 
-func (s *GatewayGRPCServer) Forward(ctx context.Context, req *pb.ForwardRequest) (*pb.ForwardOutcome, error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	// 非流式：用 bufferWriter 兜底捕获插件可能意外写入 Writer 的内容。
-	bw := &bufferWriter{onLimit: cancel}
-	fwdReq := &sdk.ForwardRequest{
-		Account:         buildAccount(req),
-		Body:            req.Body,
-		Headers:         protoHeadersToHTTP(req.Headers),
-		Model:           req.Model,
-		DispatchPlan:    dispatchPlanFromProto(req.DispatchPlan),
-		Stream:          req.Stream,
-		TraceFinalError: req.TraceFinalError,
-		Writer:          bw,
-	}
-
-	outcome, err := s.Impl.Forward(ctx, fwdReq)
-	// 契约：Kind 是权威。插件常见写法 `return (outcome, err)` 同时给 Kind 和 err 文本。
-	// 只有当 Kind=Unknown 时才通过 gRPC error 上抛（真正的"插件自己崩了"）；
-	// 否则把 err 合并进 outcome.Reason，保证 Core 端能拿到判决。
-	if err != nil && outcome.Kind == sdk.OutcomeUnknown {
-		// server 拦截器会打 grpc_server_handle_failed；这里补业务上下文，便于排查。
-		sdk.LoggerFromContext(ctx).Error("gateway_forward_failed",
-			sdk.LogFieldModel, req.Model,
-			sdk.LogFieldError, err,
-		)
-		return nil, err
-	}
-	if err != nil && outcome.Reason == "" {
-		outcome.Reason = err.Error()
-	}
-	if bw.err != nil {
-		return nil, bw.err
-	}
-
-	if len(bw.body) > 0 && len(outcome.Upstream.Body) == 0 {
-		outcome.Upstream.Body = bw.body
-		if outcome.Upstream.StatusCode == 0 && bw.code > 0 {
-			outcome.Upstream.StatusCode = bw.code
-		}
-		if len(outcome.Upstream.Headers) == 0 {
-			outcome.Upstream.Headers = bw.Header()
-		}
-	}
-	return checkedOutcome(outcome)
-}
-
-func (s *GatewayGRPCServer) ForwardStream(req *pb.ForwardRequest, stream pb.GatewayService_ForwardStreamServer) error {
-	sw := &streamWriter{stream: stream}
-	fwdReq := &sdk.ForwardRequest{
-		Account:         buildAccount(req),
-		Body:            req.Body,
-		Headers:         protoHeadersToHTTP(req.Headers),
-		Model:           req.Model,
-		DispatchPlan:    dispatchPlanFromProto(req.DispatchPlan),
-		Stream:          true,
-		TraceFinalError: req.TraceFinalError,
-		Writer:          sw,
-	}
-
-	startTime := time.Now()
-	ctx := stream.Context()
-	outcome, err := s.Impl.Forward(ctx, fwdReq)
-	// 同 Forward：Kind=Unknown 才走 gRPC error；否则合并 err 进 Reason，保留判决。
-	if sw.err != nil {
-		return sw.err
-	}
-	if err != nil && outcome.Kind == sdk.OutcomeUnknown {
-		sdk.LoggerFromContext(ctx).Error("gateway_forward_stream_failed",
-			sdk.LogFieldModel, req.Model,
-			sdk.LogFieldDurationMs, time.Since(startTime).Milliseconds(),
-			sdk.LogFieldError, err,
-		)
-		return err
-	}
-	if err != nil && outcome.Reason == "" {
-		outcome.Reason = err.Error()
-	}
-	if outcome.Duration == 0 {
-		outcome.Duration = time.Since(startTime)
-	}
-
-	if sw.sent || sw.wroteHeader {
-		if err := sw.flushMeta(); err != nil {
-			sdk.LoggerFromContext(ctx).Error("gateway_forward_stream_meta_flush_failed",
-				sdk.LogFieldModel, req.Model,
-				sdk.LogFieldError, err,
-			)
-			return err
-		}
-	}
-	final := outcomeToProto(outcome)
-	chunk := &pb.ForwardChunk{
-		Done:         true,
-		FinalOutcome: final,
-		Data:         sw.completionTail,
-	}
-	if err := checkOutcomeMessage(final, chunk); err != nil {
-		return err
-	}
-	if err := stream.Send(chunk); err != nil {
-		sdk.LoggerFromContext(ctx).Error("gateway_forward_stream_send_final_failed",
-			sdk.LogFieldModel, req.Model,
-			sdk.LogFieldError, err,
-		)
-		return err
-	}
-	return nil
-}
-
 func (s *GatewayGRPCServer) ValidateAccount(ctx context.Context, req *pb.CredentialsRequest) (*pb.Empty, error) {
 	if err := s.Impl.ValidateAccount(ctx, req.Credentials); err != nil {
 		return nil, err
@@ -420,123 +287,9 @@ func (s *GatewayGRPCServer) ValidateAccount(ctx context.Context, req *pb.Credent
 	return &pb.Empty{}, nil
 }
 
-// streamWriter 把 gRPC 流包装成 http.ResponseWriter。
-// Forward's goroutine exclusively owns this writer and the final Send. Plugins
-// must keep background work independent of Writer (see ForwardRequest.Writer).
-type streamWriter struct {
-	stream         pb.GatewayService_ForwardStreamServer
-	headers        http.Header
-	code           int
-	wroteHeader    bool
-	sent           bool
-	completing     bool
-	completionTail []byte
-	err            error
-}
-
-func (w *streamWriter) BeginStreamCompletion() { w.completing = true }
-
-func (w *streamWriter) fail(err error) error {
-	if w.err == nil {
-		w.err = err
-	}
-	// A failed Send may have reached the peer. Never replay it or send a final
-	// success after this transport failure, even if the plugin ignores the error.
-	w.completionTail = nil
-	return w.err
-}
-
-func (w *streamWriter) Header() http.Header {
-	if w.headers == nil {
-		w.headers = make(http.Header)
-	}
-	return w.headers
-}
-
-// streamChunkSize 单条 ForwardChunk 携带的最大字节数。远小于 gRPC message 上限，
+// streamChunkSize 单条扩展 HTTP 响应分片携带的最大字节数。
 // 给 proto 编码 / metadata 留足余量，同时把上游的大事件切片避免击穿对端接收限制。
 const streamChunkSize = 256 * 1024
-
-func (w *streamWriter) Write(data []byte) (int, error) {
-	if w.err != nil {
-		return 0, w.err
-	}
-	if err := w.flushMeta(); err != nil {
-		return 0, err
-	}
-	total := len(data)
-	if w.completing {
-		// Only the terminal event uses this path. Keep at most one chunk, never
-		// the full response. Its last bytes travel with the authoritative outcome.
-		sendBytes := max(0, len(w.completionTail)+len(data)-streamChunkSize)
-		if n := min(sendBytes, len(w.completionTail)); n > 0 {
-			if err := w.stream.Send(&pb.ForwardChunk{Data: w.completionTail[:n]}); err != nil {
-				return 0, w.fail(err) // No bytes from this Write were accepted yet.
-			}
-			w.completionTail = append([]byte(nil), w.completionTail[n:]...)
-			sendBytes -= n
-		}
-		for sendBytes > 0 {
-			n := min(sendBytes, streamChunkSize)
-			if err := w.stream.Send(&pb.ForwardChunk{Data: data[:n]}); err != nil {
-				return total - len(data), w.fail(err)
-			}
-			data = data[n:]
-			sendBytes -= n
-		}
-		w.completionTail = append(w.completionTail, data...)
-		return total, nil
-	}
-	if total == 0 {
-		if err := w.stream.Send(&pb.ForwardChunk{Data: data}); err != nil {
-			return 0, w.fail(err)
-		}
-		return 0, nil
-	}
-	for offset := 0; offset < total; offset += streamChunkSize {
-		end := offset + streamChunkSize
-		if end > total {
-			end = total
-		}
-		if err := w.stream.Send(&pb.ForwardChunk{Data: data[offset:end]}); err != nil {
-			return offset, w.fail(err)
-		}
-	}
-	return total, nil
-}
-
-func (w *streamWriter) WriteHeader(statusCode int) {
-	if w.sent || w.wroteHeader {
-		return
-	}
-	w.code = statusCode
-	w.wroteHeader = true
-}
-
-func (w *streamWriter) flushMeta() error {
-	if w.err != nil {
-		return w.err
-	}
-	if w.sent {
-		return nil
-	}
-	w.sent = true // 提前置位，失败后不再重发
-	statusCode := w.code
-	if statusCode == 0 {
-		statusCode = http.StatusOK
-	}
-	chunk := &pb.ForwardChunk{
-		StatusCode: int32(statusCode),
-		Headers:    httpHeadersToProto(w.Header()),
-	}
-	if err := checkResponseMessage(chunk); err != nil {
-		return w.fail(err)
-	}
-	if err := w.stream.Send(chunk); err != nil {
-		return w.fail(err)
-	}
-	return nil
-}
 
 // bufferWriter 兜底捕获插件意外写入 Writer 的非流式响应。
 type bufferWriter struct {

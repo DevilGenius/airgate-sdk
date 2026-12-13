@@ -27,12 +27,7 @@ func (c wsGatewayServiceClient) GetPlatform(context.Context, *pb.Empty, ...grpc.
 func (c wsGatewayServiceClient) GetRoutes(context.Context, *pb.Empty, ...grpc.CallOption) (*pb.RoutesResponse, error) {
 	return nil, nil
 }
-func (c wsGatewayServiceClient) Forward(context.Context, *pb.ForwardRequest, ...grpc.CallOption) (*pb.ForwardOutcome, error) {
-	return nil, nil
-}
-func (c wsGatewayServiceClient) ForwardStream(context.Context, *pb.ForwardRequest, ...grpc.CallOption) (grpc.ServerStreamingClient[pb.ForwardChunk], error) {
-	return nil, nil
-}
+
 func (c wsGatewayServiceClient) ValidateAccount(context.Context, *pb.CredentialsRequest, ...grpc.CallOption) (*pb.Empty, error) {
 	return nil, nil
 }

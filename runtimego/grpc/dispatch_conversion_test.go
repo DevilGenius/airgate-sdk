@@ -11,10 +11,9 @@ import (
 func TestDispatchDSLConversionRoundTripAndCopiesSlices(t *testing.T) {
 	original := sdk.DispatchDSL{
 		Rules: []sdk.DispatchRule{{
-			ID:                    "rule-1",
-			ContextWindowFallback: "gpt-long",
-			Operation:             "chat",
-			TimeoutProfile:        "long",
+			ID:             "rule-1",
+			Operation:      "chat",
+			TimeoutProfile: "long",
 			When: sdk.DispatchWhen{
 				Methods:       []string{"POST"},
 				Paths:         []string{"/v1/chat/completions"},
@@ -92,34 +91,5 @@ func TestDispatchConversionEmptyBranches(t *testing.T) {
 	}
 	if got := dispatchGateFromProto(nil); got != (sdk.DispatchGate{}) {
 		t.Fatalf("dispatchGateFromProto(nil) = %+v", got)
-	}
-	if got := dispatchPlanFromProto(nil); got != (sdk.DispatchPlan{}) {
-		t.Fatalf("dispatchPlanFromProto(nil) = %+v", got)
-	}
-	if got := dispatchPlanToProto(sdk.DispatchPlan{}); got != nil {
-		t.Fatalf("dispatchPlanToProto(empty) = %+v, want nil", got)
-	}
-}
-
-func TestDispatchPlanConversionRoundTrip(t *testing.T) {
-	plan := sdk.DispatchPlan{
-		ClientModel:     "client",
-		SchedulingModel: "scheduled",
-		WireModel:       "wire",
-		RuleID:          "rule",
-		Operation:       "chat",
-		TimeoutProfile:  "long",
-		Gate: sdk.DispatchGate{
-			RequiredOperation: "chat",
-			Status:            402,
-			ErrorType:         "quota",
-			Code:              "insufficient_quota",
-			Message:           "quota exhausted",
-		},
-	}
-
-	restored := dispatchPlanFromProto(dispatchPlanToProto(plan))
-	if !reflect.DeepEqual(restored, plan) {
-		t.Fatalf("dispatch plan round-trip mismatch:\ngot  %+v\nwant %+v", restored, plan)
 	}
 }

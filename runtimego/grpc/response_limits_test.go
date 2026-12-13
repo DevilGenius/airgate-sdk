@@ -1,7 +1,6 @@
 package grpc
 
 import (
-	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -30,7 +29,8 @@ func TestBufferedResponseStopsAtBusinessPayloadLimit(t *testing.T) {
 	if status.Code(checkResponseMessage(message)) != codes.ResourceExhausted {
 		t.Fatal("oversized final message accepted")
 	}
-	if _, err := checkedOutcome(sdk.ForwardOutcome{Upstream: sdk.UpstreamResponse{Body: message.Upstream.Body[:sdk.MaxBufferedResponseBytes+1]}}); status.Code(err) != codes.ResourceExhausted {
+	message.Upstream.Body = message.Upstream.Body[:sdk.MaxBufferedResponseBytes+1]
+	if err := checkOutcomeMessage(message, &pb.WebSocketFrame{Outcome: message}); status.Code(err) != codes.ResourceExhausted {
 		t.Fatal("returned body bypassed writer budget")
 	}
 }
@@ -42,11 +42,11 @@ func TestFullSizeBodyFitsResponseEnvelope(t *testing.T) {
 		Upstream: sdk.UpstreamResponse{StatusCode: 200, Headers: http.Header{"Content-Type": {"application/json"}}, Body: body},
 		Usage:    &sdk.Usage{Model: "test", InputTokens: 1, OutputTokens: 2},
 	}
-	message, err := checkedOutcome(outcome)
-	if err != nil || proto.Size(message) <= len(body) {
-		t.Fatalf("full body and metadata must fit: %v", err)
+	message := outcomeToProto(outcome)
+	if proto.Size(message) <= len(body) {
+		t.Fatal("missing response metadata")
 	}
-	chunk := &pb.ForwardChunk{Done: true, FinalOutcome: message}
+	chunk := &pb.WebSocketFrame{Type: pb.WebSocketFrame_RESULT, Outcome: message}
 	if err := checkOutcomeMessage(message, chunk); err != nil {
 		t.Fatal(err)
 	}
@@ -62,23 +62,8 @@ func TestFinalStreamEnvelopeIsIncludedInBudget(t *testing.T) {
 	if proto.Size(outcome) != sdk.MaxResponseMessageBytes {
 		t.Fatal("fixture must fill the inner message exactly")
 	}
-	chunk := &pb.ForwardChunk{Done: true, FinalOutcome: outcome}
+	chunk := &pb.WebSocketFrame{Type: pb.WebSocketFrame_RESULT, Outcome: outcome}
 	if err := checkOutcomeMessage(outcome, chunk); status.Code(err) != codes.ResourceExhausted {
 		t.Fatalf("final chunk wrapper escaped budget: %v", err)
-	}
-}
-
-func TestForwardChecksDiagnosticsAfterWriterFallback(t *testing.T) {
-	// This fits before the fallback writer body is attached, but not afterwards.
-	outcome := sdk.ForwardOutcome{Kind: sdk.OutcomeSuccess,
-		FinalErrorDiagnostic: &sdk.FinalErrorDiagnostic{UpstreamErrorBody: make([]byte, sdk.MaxResponseMessageBytes)},
-	}
-	wire := outcomeToProto(outcome)
-	overhead := proto.Size(wire) - sdk.MaxResponseMessageBytes
-	outcome.FinalErrorDiagnostic.UpstreamErrorBody = outcome.FinalErrorDiagnostic.UpstreamErrorBody[:sdk.MaxResponseMessageBytes-overhead]
-	server := &GatewayGRPCServer{Impl: &metadataGatewayPlugin{forwardOut: outcome}}
-	response, err := server.Forward(context.Background(), &pb.ForwardRequest{Account: &pb.AccountProto{}})
-	if err != nil || response.FinalErrorDiagnostic != nil || string(response.Upstream.Body) != "writer body" {
-		t.Fatalf("fallback response was displaced by diagnostics: %v", err)
 	}
 }

@@ -3,10 +3,8 @@ package sdk
 import "net/http"
 
 // BeginStreamCompletion marks the final protocol event before it is written.
-// The gRPC writer retains a bounded tail and sends it with ForwardOutcome, so
-// Core receives usage before the downstream can observe completion and cancel.
-// Call only after upstream completion/error is known; return from Forward soon
-// afterwards. Ordinary HTTP writers keep their existing behavior.
+// Only local HTTP writers that implement the marker observe it. Execution
+// streams use Sink; Core owns the terminal-output barrier and settlement.
 func BeginStreamCompletion(w http.ResponseWriter) {
 	// Bound traversal instead of comparing interface values: a writer may be a
 	// non-comparable value type. This also handles multi-wrapper cycles.

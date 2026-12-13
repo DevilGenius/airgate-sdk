@@ -1,54 +1,27 @@
 package devserver
 
 import (
-	"path/filepath"
 	"strconv"
 	"testing"
 
-	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
+	"github.com/DevilGenius/airgate-sdk/execution"
 )
 
-func TestSchedulerReportResultCoolsDownAccountUnavailable(t *testing.T) {
-	t.Parallel()
-
-	store := NewAccountStore(filepath.Join(t.TempDir(), "accounts.json"))
-	account := store.Create(DevAccount{Name: "oauth", AccountType: "oauth"})
-	accountKey := strconv.FormatInt(account.ID, 10)
-	s := NewScheduler(store, ScheduleWeightedRR)
-	s.ReportResult(account.ID, sdk.ForwardOutcome{Kind: sdk.OutcomeAccountUnavailable})
-
-	status := s.Status()
-	cooldowns, ok := status["cooldowns"].(map[string]string)
-	if !ok {
-		t.Fatalf("cooldowns has type %T, want map[string]string", status["cooldowns"])
-	}
-	if cooldowns[accountKey] == "" {
-		t.Fatalf("expected account %s to be in cooldown, got %v", accountKey, cooldowns)
-	}
-
-	s.ReportResult(account.ID, sdk.ForwardOutcome{Kind: sdk.OutcomeSuccess})
-	status = s.Status()
-	cooldowns = status["cooldowns"].(map[string]string)
-	if cooldowns[accountKey] != "" {
-		t.Fatalf("expected success to clear cooldown, got %v", cooldowns)
-	}
-}
-
-func TestSchedulerReportResultCoolsDownAccountUnavailableForAPIKey(t *testing.T) {
-	t.Parallel()
-
-	store := NewAccountStore(filepath.Join(t.TempDir(), "accounts.json"))
-	account := store.Create(DevAccount{Name: "api key", AccountType: "apikey"})
-	accountKey := strconv.FormatInt(account.ID, 10)
-	s := NewScheduler(store, ScheduleWeightedRR)
-	s.ReportResult(account.ID, sdk.ForwardOutcome{Kind: sdk.OutcomeAccountUnavailable})
-
-	status := s.Status()
-	cooldowns, ok := status["cooldowns"].(map[string]string)
-	if !ok {
-		t.Fatalf("cooldowns has type %T, want map[string]string", status["cooldowns"])
-	}
-	if cooldowns[accountKey] == "" {
-		t.Fatalf("expected api key account to enter cooldown, got %v", cooldowns)
+func TestSchedulerCooldownClearedBySuccess(t *testing.T) {
+	for _, kind := range []string{"oauth", "apikey"} {
+		t.Run(kind, func(t *testing.T) {
+			store := storeWithAccounts(t, DevAccount{Name: kind, AccountType: kind})
+			a := store.First()
+			key := strconv.FormatInt(a.ID, 10)
+			s := NewScheduler(store, ScheduleWeightedRR)
+			s.ReportResult(a.ID, execution.Result{Status: execution.Failed, Evidence: execution.Rejected, Failure: &execution.Failure{Class: execution.Authentication, HTTPStatus: 403}})
+			if s.Status()["cooldowns"].(map[string]string)[key] == "" {
+				t.Fatal("missing cooldown")
+			}
+			s.ReportResult(a.ID, execution.Result{Status: execution.Completed, Evidence: execution.Executed})
+			if s.Status()["cooldowns"].(map[string]string)[key] != "" {
+				t.Fatal("success did not clear cooldown")
+			}
+		})
 	}
 }

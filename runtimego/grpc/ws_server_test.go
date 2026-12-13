@@ -15,6 +15,7 @@ import (
 )
 
 type wsGatewayPlugin struct {
+	wireExecutor
 	handle func(context.Context, sdk.WebSocketConn) (sdk.ForwardOutcome, error)
 }
 
@@ -25,9 +26,7 @@ func (p wsGatewayPlugin) Stop(context.Context) error    { return nil }
 func (p wsGatewayPlugin) Platform() string              { return "test" }
 func (p wsGatewayPlugin) Models() []sdk.ModelInfo       { return nil }
 func (p wsGatewayPlugin) Routes() []sdk.RouteDefinition { return nil }
-func (p wsGatewayPlugin) Forward(context.Context, *sdk.ForwardRequest) (sdk.ForwardOutcome, error) {
-	return sdk.ForwardOutcome{}, nil
-}
+
 func (p wsGatewayPlugin) ValidateAccount(context.Context, map[string]string) error { return nil }
 func (p wsGatewayPlugin) HandleWebSocket(ctx context.Context, conn sdk.WebSocketConn) (sdk.ForwardOutcome, error) {
 	return p.handle(ctx, conn)

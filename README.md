@@ -71,13 +71,13 @@ import (
 
 普通插件业务代码不直接依赖 `protocol/proto`。
 
-本轮未发布的 protobuf 字段已连续重编号，不保留旧字段号、名称或双协议解码。`runtimego/grpc` 的 go-plugin 握手版本为 **3**，拒绝旧二进制。Core 与所有插件（包括非网关插件）必须使用同一版 SDK 重新构建并配套部署。握手版本独立于 `execution` 的契约版本。
+当前未发布的 protobuf 消息不保留 `reserved`，字段从 1 连续编号。`runtimego/grpc` 的 go-plugin 握手版本为 **1**。网关必须实现 `execution.Executor`，只注册一条生成执行 RPC。Core 与所有插件（包括非网关插件）必须使用同一版 SDK 重新构建并配套部署。握手版本独立于 `execution` 的契约版本。
 
 ## 插件类型
 
 | 类型 | 接口 | 用途 |
 |---|---|---|
-| `gateway` | `sdk.GatewayPlugin` | 接入 AI 平台，声明模型、路由、账号字段，并转发请求 |
+| `gateway` | `sdk.GatewayPlugin` | 声明协议、计量和账号能力，执行 Core 指定的一次请求 |
 | `extension` | `sdk.ExtensionPlugin` | 后台任务、自定义 API、支付、健康监控等非网关能力 |
 | `middleware` | `sdk.MiddlewarePlugin` | forward 前后的旁路拦截，例如审计、脱敏、采样、合规标签 |
 
@@ -86,8 +86,8 @@ import (
 Gateway 插件的核心工作只有三件事：
 
 1. 在 `Info` 中声明插件信息和账号字段。
-2. 在 `Models` / `Routes` 中声明模型和 API 路由。
-3. 在 `Forward` 中把请求转发到真实上游，并返回 `ForwardOutcome`。
+2. 在 `Describe` 声明执行模板、账号类型、协议接口和计量方案，在 `Routes` 声明路由元数据。
+3. 在 `Execute` 中执行一次请求。用 `execution.Sink` 输出流式分片或完整文档，用 `execution.Result` 返回执行证据、失败分类、计时和计量。
 
 账号管理、添加账号、编辑账号和使用记录页面由插件前端承接。插件通过 `FrontendPages`
 / `FrontendWidgets` 声明入口，通过 `WebAssetsProvider` 提供静态资源；页面需要的数据走
@@ -132,58 +132,34 @@ func (g *Gateway) Info() sdk.PluginInfo {
 
 func (g *Gateway) Platform() string { return "demo" }
 
-func (g *Gateway) Models() []sdk.ModelInfo {
-    return []sdk.ModelInfo{{
-        ID:              "demo-model",
-        Name:            "Demo Model",
-        ContextWindow:   128000,
-        MaxOutputTokens: 8192,
-        Capabilities:    []string{sdk.ModelCapChat},
-    }}
+func (g *Gateway) Describe(context.Context) (execution.Description, error) {
+    meter := generation.TokenMeter("chat")
+    return execution.Description{
+        ContractVersion: execution.ContractVersion,
+        MeterSchemes: []metering.Scheme{meter},
+        Templates: []execution.Template{{
+            ID: "api_key", AccountType: "apikey",
+            Interfaces: []execution.Endpoint{{
+                Interface: protocol.Interface{Protocol: "chat", Operation: "generate", Transport: "http"},
+                HTTPPaths: generation.HTTPPaths("chat"),
+                MeterScheme: meter.ID, MeterVersion: meter.Version,
+            }},
+        }},
+    }, nil
 }
 
 func (g *Gateway) Routes() []sdk.RouteDefinition {
     return []sdk.RouteDefinition{{Method: "POST", Path: "/v1/chat/completions"}}
 }
 
-func (g *Gateway) Forward(ctx context.Context, req *sdk.ForwardRequest) (sdk.ForwardOutcome, error) {
-    // 这里请求真实上游；示例用固定响应代替。
-    body := []byte(`{"id":"demo","choices":[]}`)
-    headers := http.Header{"Content-Type": []string{"application/json"}}
-    if req.Stream && req.Writer != nil {
-        for key, values := range headers {
-            for _, value := range values {
-                req.Writer.Header().Add(key, value)
-            }
-        }
-        req.Writer.WriteHeader(http.StatusOK)
-        _, _ = req.Writer.Write(body)
+func (g *Gateway) Execute(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
+    // 仅展示非流式分支。sendOnce 使用 req.Model，不自行重发或改选模型。
+    document, result, err := g.sendOnce(ctx, req)
+    if err != nil || result.Status != execution.Completed {
+        return result, err
     }
-
-    return sdk.ForwardOutcome{
-        Kind: sdk.OutcomeSuccess,
-        Upstream: sdk.UpstreamResponse{
-            StatusCode: http.StatusOK,
-            Headers:    headers,
-            Body:       body,
-        },
-        Usage: &sdk.Usage{
-            Model:    "demo-model",
-            AccountCost: 0.000035,
-            Currency: "USD",
-            Summary:  "输入 10 token，输出 5 token",
-            InputTokens: 10,
-            OutputTokens: 5,
-            InputPrice: 1,
-            OutputPrice: 5,
-            InputCost: 0.00001,
-            OutputCost: 0.000025,
-            ReasoningEffort: "high",
-            Metadata: map[string]string{
-                "openai.image.size": "1024x1024",
-            },
-        },
-    }, nil
+    err = sink.Emit(ctx, protocol.Output{Native: &protocol.RawChunk{Data: document}})
+    return result, err // 即使客户端写入失败，也保留已确认用量。
 }
 ```
 
@@ -220,18 +196,16 @@ Core 启动插件子进程
   -> Core 挂载插件页面、静态资源、schema、健康检查和 API 代理
   -> Core 按插件类型注册网关、middleware、扩展路由、迁移、后台任务或事件订阅
   -> 用户请求进入 Core
-  -> Core 完成鉴权、限流和账号调度
-  -> Core 调用 Gateway.Forward
-  -> 插件请求上游并返回 ForwardOutcome
-  -> Core 存储插件返回的 usage/account_cost，按倍率计算用户扣费，更新账号状态，返回用户响应
+  -> Core 按 Describe 声明校验执行能力，完成鉴权、线路选择、限流和账号调度
+  -> Core 调用 Execute，插件通过 Sink 输出并返回 Result
+  -> Core 根据执行证据、输出提交状态和预算决定是否再尝试，按计量结算并更新账号状态
 ```
 
 关键边界：
 
-- Core 默认只管理插件生命周期、页面入口、静态资源、schema、健康检查和 API 代理。
-- Gateway 插件是主请求链路，Core 会主动调用 `Forward`、账号验证和 WebSocket 处理。
-- SDK 不内置平台计费规则；网关插件计算标准 token、单价、成本字段并填入 `Usage`，插件专属展示数据放入 `Usage.Metadata`。
-- Core 统一入库后，根据用户、分组、模型等倍率写入 `UserCost` / `BillingMultiplier`；倍率规则不进入 SDK。
+- 生成请求统一使用 `ExecutionService.Describe` / `Execute`。入站双向 WebSocket 会话和账号校验是独立能力，不是备用生成入口。
+- 上下文超限是失败分类，不是重试指令。只有明确未发送或执行前被拒绝、没有用量、未提交输出且预算允许时，Core 才能授权下一次尝试。无法确定是否执行时不得推断为未发送。
+- 插件上报 `metering.Measurement`，不提供价格或扣费指令。Core 按请求捕获的路由配置计费。
 - 账号管理和使用记录 UI 由插件提供静态资源，Core 只加载页面、插槽和插件 API 代理，不解释平台字段。
 - Middleware、扩展路由、后台任务、事件订阅、异步任务处理都属于插件显式暴露的能力；没有暴露就不会被 Core 调度。
 - Extension 插件做独立业务扩展，业务入口来自页面、插件 API、后台任务或事件，不应绕过 Core 直接访问核心业务库；需要 Core 能力时通过 `Host.Invoke` 或 `Host.InvokeStream` 回调。

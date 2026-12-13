@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
+	"github.com/DevilGenius/airgate-sdk/execution"
 )
 
 // SchedulePolicy 调度策略
@@ -102,45 +102,46 @@ func (s *Scheduler) selectWeightedRR() *DevAccount {
 }
 
 // ReportResult 上报转发结果，用于标记冷却。
-func (s *Scheduler) ReportResult(accountID int64, outcome sdk.ForwardOutcome) {
+func (s *Scheduler) ReportResult(accountID int64, result execution.Result) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.policy == ScheduleNone {
 		return
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	switch outcome.Kind {
-	case sdk.OutcomeAccountRateLimited:
-		cooldown := outcome.RetryAfter
+	if result.Failure == nil {
+		if result.Status == execution.Completed {
+			delete(s.cooldown, accountID)
+		}
+		return
+	}
+	switch result.Failure.Class {
+	case execution.RateLimited:
+		cooldown := result.Failure.RetryAfter
 		if cooldown <= 0 {
 			cooldown = 60 * time.Second
 		}
 		s.cooldown[accountID] = time.Now().Add(cooldown)
 		log.Printf("[调度] 账号 %d 被限流，冷却 %s", accountID, cooldown)
 
-	case sdk.OutcomeAccountDead:
-		s.cooldown[accountID] = time.Now().Add(5 * time.Minute)
-		log.Printf("[调度] 账号 %d 凭证失效，冷却 5 分钟", accountID)
-
-	case sdk.OutcomeAccountUnavailable:
-		s.cooldown[accountID] = time.Now().Add(60 * time.Second)
-		log.Printf("[调度] 账号 %d 暂时 403，冷却 60 秒", accountID)
-
-	default:
-		delete(s.cooldown, accountID)
+	case execution.Authentication:
+		cooldown := 5 * time.Minute
+		if result.Failure.HTTPStatus == http.StatusForbidden {
+			cooldown = time.Minute
+		}
+		s.cooldown[accountID] = time.Now().Add(cooldown)
 	}
 }
 
-// IsRetryable 判断转发结果是否可 failover。
-func (s *Scheduler) IsRetryable(outcome sdk.ForwardOutcome, err error) bool {
-	if s.policy == ScheduleNone {
+// IsRetryable requires positive evidence that no generation occurred.
+func (s *Scheduler) IsRetryable(result execution.Result) bool {
+	if s.Policy() == ScheduleNone || result.Status != execution.Failed || result.Validate() != nil || (result.Evidence != execution.NotSent && result.Evidence != execution.Rejected) {
 		return false
 	}
-	if err != nil {
+	switch result.Failure.Class {
+	case execution.Authentication, execution.RateLimited, execution.QuotaExhausted, execution.Transient:
 		return true
 	}
-	return outcome.Kind.ShouldFailover()
+	return false
 }
 
 // SetPolicy 运行时切换策略

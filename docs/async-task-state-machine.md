@@ -704,7 +704,7 @@ assets.get_bytes    获取已存储资产的原始字节
 ```go
 type TaskHandler interface {
 	Type() string
-	BuildInput(ctx context.Context, req *sdk.ForwardRequest) (map[string]any, error)
+	BuildInput(ctx context.Context, req execution.Request) (map[string]any, error)
 	Execute(ctx context.Context, task sdk.HostTask, runtime TaskRuntime) error
 	BuildResponse(task *sdk.HostTask) map[string]any
 }
@@ -829,7 +829,7 @@ Core 标记 completed
 - 语音合成。
 - 未来其它工具型、媒体型或文件型任务。
 
-普通对话模型调用、Responses / Chat Completions 调用、Anthropic Messages 协议翻译等不需要任务状态机。它们仍然通过现有同步或流式 Forward 路径直接写 Usage。任务状态机只处理长耗时、可后台化、需要查询状态的生成或处理类任务。
+普通对话、Responses、Chat Completions 和 Anthropic Messages 生成请求通过 `Execute` 输出并报告用量，由 Core 结算。任务状态机只处理长耗时、可后台化、需要查询状态的生成或处理类任务。
 
 任务和使用记录的关系：
 

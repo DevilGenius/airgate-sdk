@@ -22,27 +22,10 @@ type lifecycleGatewayClient struct {
 	ws     *blockedSendWSStream
 }
 
-func (c *lifecycleGatewayClient) ForwardStream(ctx context.Context, _ *pb.ForwardRequest, _ ...grpc.CallOption) (grpc.ServerStreamingClient[pb.ForwardChunk], error) {
-	c.opened = ctx
-	return &stubForwardStreamClient{ctx: ctx, chunks: []*pb.ForwardChunk{{Data: []byte("data")}}}, nil
-}
-
 func (c *lifecycleGatewayClient) HandleWebSocket(ctx context.Context, _ ...grpc.CallOption) (grpc.BidiStreamingClient[pb.WebSocketFrame, pb.WebSocketFrame], error) {
 	c.opened = ctx
 	c.ws.ctx = ctx
 	return c.ws, nil
-}
-
-func TestForwardStreamCancelsOwnedRPCOnWriterFailure(t *testing.T) {
-	for _, writeErr := range []error{io.ErrClosedPipe, nil} {
-		gateway := &lifecycleGatewayClient{}
-		client := &GatewayGRPCClient{gateway: gateway}
-		parent := context.Background()
-		_, err := client.forwardStream(parent, &pb.ForwardRequest{}, &sdk.ForwardRequest{Writer: &errorHTTPWriter{err: writeErr}})
-		if err == nil || gateway.opened.Err() != context.Canceled || parent.Err() != nil {
-			t.Fatalf("write failure did not cancel only its RPC: %v", err)
-		}
-	}
 }
 
 type blockedSendWSStream struct {

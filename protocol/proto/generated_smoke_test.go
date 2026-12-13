@@ -95,12 +95,10 @@ func TestGeneratedMessagesGettersAndProtoMethods(t *testing.T) {
 		&RouteDefinitionProto{Method: "GET"},
 		&RoutesResponse{Routes: []*RouteDefinitionProto{{Path: "/x"}}},
 		&AccountProto{Id: 1},
-		&ForwardRequest{Account: &AccountProto{}, DispatchPlan: &DispatchPlanProto{}},
-		&DispatchPlanProto{ClientModel: "client", Gate: &DispatchGateProto{}},
+		&AccountProto{},
 		&UpstreamResponse{StatusCode: 200},
 		&Usage{Model: "model"},
 		&ForwardOutcome{Kind: OutcomeKind_OUTCOME_SUCCESS, Upstream: &UpstreamResponse{}, Usage: &Usage{}},
-		&ForwardChunk{FinalOutcome: &ForwardOutcome{}},
 		&CredentialsRequest{Credentials: map[string]string{"k": "v"}},
 		&HttpRequest{Method: "GET"},
 		&HttpResponse{StatusCode: 200},
@@ -198,8 +196,6 @@ func TestGeneratedGRPCClientsAndRegistration(t *testing.T) {
 	gateway := NewGatewayServiceClient(conn)
 	_, _ = gateway.GetPlatform(context.Background(), &Empty{})
 	_, _ = gateway.GetRoutes(context.Background(), &Empty{})
-	_, _ = gateway.Forward(context.Background(), &ForwardRequest{})
-	_, _ = gateway.ForwardStream(context.Background(), &ForwardRequest{})
 	_, _ = gateway.ValidateAccount(context.Background(), &CredentialsRequest{})
 	_, _ = gateway.HandleWebSocket(context.Background())
 
@@ -268,7 +264,6 @@ func TestGeneratedGRPCUnaryHandlers(t *testing.T) {
 		{"PluginHandleRequest", _PluginService_HandleRequest_Handler},
 		{"GatewayGetPlatform", _GatewayService_GetPlatform_Handler},
 		{"GatewayGetRoutes", _GatewayService_GetRoutes_Handler},
-		{"GatewayForward", _GatewayService_Forward_Handler},
 		{"GatewayValidateAccount", _GatewayService_ValidateAccount_Handler},
 		{"ExtensionMigrate", _ExtensionService_Migrate_Handler},
 		{"ExtensionGetBackgroundTasks", _ExtensionService_GetBackgroundTasks_Handler},
@@ -309,17 +304,6 @@ func TestGeneratedGRPCStreamHandlers(t *testing.T) {
 
 	srv := &generatedHandlerServer{}
 	decodeErr := errors.New("recv failed")
-
-	forwardStream := &generatedServerStream{recv: []any{&ForwardRequest{Body: []byte("forward")}}}
-	if err := _GatewayService_ForwardStream_Handler(srv, forwardStream); err != nil {
-		t.Fatalf("ForwardStream handler error = %v", err)
-	}
-	if len(forwardStream.sent) != 1 {
-		t.Fatalf("ForwardStream sent %d messages", len(forwardStream.sent))
-	}
-	if err := _GatewayService_ForwardStream_Handler(srv, &generatedServerStream{recvErr: decodeErr}); !errors.Is(err, decodeErr) {
-		t.Fatalf("ForwardStream recv error = %v", err)
-	}
 
 	wsStream := &generatedServerStream{}
 	if err := _GatewayService_HandleWebSocket_Handler(srv, wsStream); err != nil {
@@ -392,12 +376,7 @@ func (*generatedHandlerServer) GetPlatform(context.Context, *Empty) (*StringResp
 func (*generatedHandlerServer) GetRoutes(context.Context, *Empty) (*RoutesResponse, error) {
 	return &RoutesResponse{Routes: []*RouteDefinitionProto{{Path: "/v1/"}}}, nil
 }
-func (*generatedHandlerServer) Forward(context.Context, *ForwardRequest) (*ForwardOutcome, error) {
-	return &ForwardOutcome{Kind: OutcomeKind_OUTCOME_SUCCESS}, nil
-}
-func (*generatedHandlerServer) ForwardStream(req *ForwardRequest, stream grpc.ServerStreamingServer[ForwardChunk]) error {
-	return stream.Send(&ForwardChunk{Data: req.Body})
-}
+
 func (*generatedHandlerServer) ValidateAccount(context.Context, *CredentialsRequest) (*Empty, error) {
 	return &Empty{}, nil
 }
@@ -510,9 +489,6 @@ func TestGeneratedUnimplementedStreamServersReturnUnimplemented(t *testing.T) {
 	t.Parallel()
 
 	stream := &generatedServerStream{}
-	if err := (UnimplementedGatewayServiceServer{}).ForwardStream(&ForwardRequest{}, &grpc.GenericServerStream[ForwardRequest, ForwardChunk]{ServerStream: stream}); status.Code(err) != codes.Unimplemented {
-		t.Fatalf("Gateway ForwardStream error = %v", err)
-	}
 	if err := (UnimplementedGatewayServiceServer{}).HandleWebSocket(&grpc.GenericServerStream[WebSocketFrame, WebSocketFrame]{ServerStream: stream}); status.Code(err) != codes.Unimplemented {
 		t.Fatalf("Gateway HandleWebSocket error = %v", err)
 	}

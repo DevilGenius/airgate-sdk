@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -91,9 +92,9 @@ func TestExtensionRouterExactGroupAndLongestPrefix(t *testing.T) {
 			if handler == nil {
 				t.Fatalf("expected handler")
 			}
-			rec := &captureWriter{}
+			rec := httptest.NewRecorder()
 			handler(rec, &http.Request{})
-			if got := rec.body.String(); got != tc.want {
+			if got := rec.Body.String(); got != tc.want {
 				t.Fatalf("handler output = %q, want %q", got, tc.want)
 			}
 		})

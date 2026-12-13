@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/DevilGenius/airgate-sdk/execution"
-
 	goplugin "github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
 
@@ -38,9 +36,7 @@ type GatewayGRPCPlugin struct {
 func (p *GatewayGRPCPlugin) GRPCServer(broker *goplugin.GRPCBroker, s *grpc.Server) error {
 	pb.RegisterPluginServiceServer(s, &PluginGRPCServer{Impl: p.Impl, Broker: broker})
 	pb.RegisterGatewayServiceServer(s, &GatewayGRPCServer{Impl: p.Impl})
-	if executor, ok := p.Impl.(execution.Executor); ok {
-		pb.RegisterExecutionServiceServer(s, &ExecutionServer{Executor: executor})
-	}
+	pb.RegisterExecutionServiceServer(s, &ExecutionServer{Executor: p.Impl})
 	pb.RegisterEventServiceServer(s, &EventGRPCServer{Impl: p.Impl})
 	if tp, ok := p.Impl.(sdk.TaskProcessor); ok {
 		extServer := &ExtensionGRPCServer{Impl: &gatewayTaskAdapter{GatewayPlugin: p.Impl, tp: tp}}

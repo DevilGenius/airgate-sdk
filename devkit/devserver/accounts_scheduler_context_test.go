@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -13,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
+	"github.com/DevilGenius/airgate-sdk/execution"
 )
 
 func TestAccountStoreLoadCRUDAndCopySemantics(t *testing.T) {
@@ -155,7 +156,7 @@ func TestSchedulerSelectPolicyCooldownAndRetryable(t *testing.T) {
 	if s.Policy() != ScheduleNone {
 		t.Fatalf("default policy = %q", s.Policy())
 	}
-	s.ReportResult(a1.ID, sdk.ForwardOutcome{Kind: sdk.OutcomeAccountRateLimited, RetryAfter: time.Hour})
+	s.ReportResult(a1.ID, execution.Result{Failure: &execution.Failure{Class: execution.RateLimited, RetryAfter: time.Hour}})
 	if cooldowns := s.Status()["cooldowns"].(map[string]string); len(cooldowns) != 0 {
 		t.Fatalf("ScheduleNone should ignore ReportResult, got cooldowns %v", cooldowns)
 	}
@@ -176,16 +177,17 @@ func TestSchedulerSelectPolicyCooldownAndRetryable(t *testing.T) {
 	if want := []int64{a1.ID, a2.ID, a2.ID}; !equalInt64s(seen, want) {
 		t.Fatalf("weighted sequence = %v, want %v", seen, want)
 	}
-	if !s.IsRetryable(sdk.ForwardOutcome{Kind: sdk.OutcomeAccountDead}, nil) || !s.IsRetryable(sdk.ForwardOutcome{}, context.Canceled) {
-		t.Fatal("weighted scheduler should retry failover-capable outcomes and transport errors")
+	rejected := execution.Result{Status: execution.Failed, Evidence: execution.Rejected, Failure: &execution.Failure{Class: execution.Authentication}}
+	if !s.IsRetryable(rejected) || s.IsRetryable(execution.Result{}) {
+		t.Fatal("retry requires explicit execution evidence")
 	}
 	s.SetPolicy(ScheduleNone)
-	if s.IsRetryable(sdk.ForwardOutcome{Kind: sdk.OutcomeAccountDead}, context.Canceled) {
+	if s.IsRetryable(rejected) {
 		t.Fatal("none policy should not retry")
 	}
 
 	s.SetPolicy(ScheduleWeightedRR)
-	s.ReportResult(a1.ID, sdk.ForwardOutcome{Kind: sdk.OutcomeAccountRateLimited, RetryAfter: time.Millisecond})
+	s.ReportResult(a1.ID, execution.Result{Failure: &execution.Failure{Class: execution.RateLimited, RetryAfter: time.Millisecond}})
 	if got := s.Select(); got.ID != a2.ID {
 		t.Fatalf("cooldown should skip a1, got %+v", got)
 	}
@@ -193,8 +195,8 @@ func TestSchedulerSelectPolicyCooldownAndRetryable(t *testing.T) {
 	if got := s.Select(); got == nil {
 		t.Fatal("select after cooldown expiry should return an account")
 	}
-	s.ReportResult(a1.ID, sdk.ForwardOutcome{Kind: sdk.OutcomeAccountDead})
-	s.ReportResult(a2.ID, sdk.ForwardOutcome{Kind: sdk.OutcomeAccountUnavailable})
+	s.ReportResult(a1.ID, rejected)
+	s.ReportResult(a2.ID, execution.Result{Failure: &execution.Failure{Class: execution.Authentication, HTTPStatus: 403}})
 	if got := s.Select(); got.ID != a1.ID {
 		t.Fatalf("all accounts cooling should fall back to first, got %+v", got)
 	}
@@ -270,6 +272,15 @@ func TestSchedulerHandlerAPI(t *testing.T) {
 		}
 	}
 }
+
+type errorResponseWriter struct {
+	header http.Header
+	code   int
+}
+
+func (w *errorResponseWriter) Header() http.Header       { return w.header }
+func (w *errorResponseWriter) WriteHeader(code int)      { w.code = code }
+func (w *errorResponseWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
 
 func TestSchedulerHandlerEncodeErrors(t *testing.T) {
 	store := NewAccountStore(filepath.Join(t.TempDir(), "accounts.json"))

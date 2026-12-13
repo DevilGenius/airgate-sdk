@@ -10,16 +10,13 @@ type DispatchDSL struct {
 
 // DispatchRule 一条请求调度规则。
 type DispatchRule struct {
-	ID             string        `json:"id,omitempty"`
-	When           DispatchWhen  `json:"when,omitempty"`
-	Model          DispatchModel `json:"model,omitempty"`
-	Operation      string        `json:"operation,omitempty"`
-	TimeoutProfile string        `json:"timeout_profile,omitempty"`
-	Gate           DispatchGate  `json:"gate,omitempty"`
-	// ContextWindowFallback is the client model to re-resolve after context overflow.
-	// Empty disables this fallback; a matching group rule replaces platform policy.
-	ContextWindowFallback string              `json:"context_window_fallback,omitempty"`
-	Candidates            []DispatchCandidate `json:"candidates,omitempty"`
+	ID             string              `json:"id,omitempty"`
+	When           DispatchWhen        `json:"when,omitempty"`
+	Model          DispatchModel       `json:"model,omitempty"`
+	Operation      string              `json:"operation,omitempty"`
+	TimeoutProfile string              `json:"timeout_profile,omitempty"`
+	Gate           DispatchGate        `json:"gate,omitempty"`
+	Candidates     []DispatchCandidate `json:"candidates,omitempty"`
 }
 
 // DispatchWhen 描述一条规则的匹配条件。
@@ -55,7 +52,7 @@ type DispatchGate struct {
 // DispatchPlan 是一次请求经过 DSL 解析后的单个调度方案。
 //
 // 同一请求可能产生多个候选方案；Core 会按顺序尝试调度对应的 scheduling model，
-// 并把最终选中的方案写回 ForwardRequest.DispatchPlan 传给插件。
+// 插件只收到 Core 已选定的 execution.Request.Model。
 type DispatchPlan struct {
 	ClientModel     string       `json:"client_model,omitempty"`
 	SchedulingModel string       `json:"scheduling_model,omitempty"`

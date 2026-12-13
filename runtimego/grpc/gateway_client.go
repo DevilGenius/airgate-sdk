@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net/http"
+
 	"sync"
 
 	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
@@ -80,108 +80,6 @@ func (c *GatewayGRPCClient) Routes() []sdk.RouteDefinition {
 	c.cachedRoutes = routes
 	c.mu.Unlock()
 	return routes
-}
-
-func buildProtoRequest(req *sdk.ForwardRequest) *pb.ForwardRequest {
-	credsJSON, _ := json.Marshal(req.Account.Credentials) //nolint:errcheck // map[string]string Marshal 不会失败
-	return &pb.ForwardRequest{
-		Account: &pb.AccountProto{
-			Id:              req.Account.ID,
-			Name:            req.Account.Name,
-			Platform:        req.Account.Platform,
-			Type:            req.Account.Type,
-			CredentialsJson: credsJSON,
-			ProxyUrl:        req.Account.ProxyURL,
-		},
-		Body:            req.Body,
-		Headers:         httpHeadersToProto(req.Headers),
-		Model:           req.Model,
-		DispatchPlan:    dispatchPlanToProto(req.DispatchPlan),
-		Stream:          req.Stream,
-		TraceFinalError: req.TraceFinalError,
-	}
-}
-
-func (c *GatewayGRPCClient) Forward(ctx context.Context, req *sdk.ForwardRequest) (sdk.ForwardOutcome, error) {
-	pbReq := buildProtoRequest(req)
-
-	if req.Writer != nil {
-		return c.forwardStream(ctx, pbReq, req)
-	}
-
-	resp, err := c.gateway.Forward(ctx, pbReq)
-	if err != nil {
-		return sdk.ForwardOutcome{}, fmt.Errorf("gRPC Forward 调用失败: %w", err)
-	}
-	return outcomeFromProto(resp), nil
-}
-
-func (c *GatewayGRPCClient) forwardStream(ctx context.Context, pbReq *pb.ForwardRequest, req *sdk.ForwardRequest) (sdk.ForwardOutcome, error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	stream, err := c.gateway.ForwardStream(ctx, pbReq)
-	if err != nil {
-		return sdk.ForwardOutcome{}, fmt.Errorf("gRPC ForwardStream 调用失败: %w", err)
-	}
-
-	responseStarted := false
-	for {
-		chunk, err := stream.Recv()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return sdk.ForwardOutcome{}, fmt.Errorf("gRPC 流接收失败: %w", err)
-		}
-		// Decode before writing the terminal bytes: Write/Flush may cause the
-		// HTTP client to close and cancel this RPC immediately afterwards.
-		var final sdk.ForwardOutcome
-		hasFinal := chunk.Done && chunk.FinalOutcome != nil
-		if hasFinal {
-			final = outcomeFromProto(chunk.FinalOutcome)
-		}
-
-		if !responseStarted && req.Writer != nil && (chunk.StatusCode != 0 || len(chunk.Headers) > 0 || len(chunk.Data) > 0) {
-			for k, vals := range protoHeadersToHTTP(chunk.Headers) {
-				for _, v := range vals {
-					req.Writer.Header().Add(k, v)
-				}
-			}
-			statusCode := int(chunk.StatusCode)
-			if statusCode == 0 {
-				statusCode = http.StatusOK
-			}
-			req.Writer.WriteHeader(statusCode)
-			responseStarted = true
-		}
-
-		if len(chunk.Data) > 0 && req.Writer != nil {
-			n, writeErr := req.Writer.Write(chunk.Data)
-			if writeErr == nil && n != len(chunk.Data) {
-				writeErr = io.ErrShortWrite
-			}
-			if writeErr != nil {
-				if hasFinal {
-					// Upstream usage remains billable even if delivery of the last
-					// chunk failed. Do not misclassify partial delivery as success.
-					final.Kind = sdk.OutcomeStreamAborted
-					final.FailoverScope = sdk.FailoverScopeTerminal
-					final.Reason = fmt.Sprintf("写入响应失败: %v", writeErr)
-					return final, fmt.Errorf("写入响应失败: %w", writeErr)
-				}
-				return sdk.ForwardOutcome{}, fmt.Errorf("写入响应失败: %w", writeErr)
-			}
-			if flusher, ok := req.Writer.(interface{ Flush() }); ok {
-				flusher.Flush()
-			}
-		}
-
-		if hasFinal {
-			return final, nil
-		}
-	}
-
-	return sdk.ForwardOutcome{}, fmt.Errorf("未收到最终 outcome")
 }
 
 func (c *GatewayGRPCClient) ValidateAccount(ctx context.Context, credentials map[string]string) error {

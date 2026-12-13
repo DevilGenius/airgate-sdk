@@ -16,12 +16,7 @@ func checkResponseMessage(message proto.Message) error {
 	return nil
 }
 
-func checkedOutcome(outcome sdk.ForwardOutcome) (*pb.ForwardOutcome, error) {
-	value := outcomeToProto(outcome)
-	return value, checkOutcomeMessage(value, value)
-}
-
-// Check the fully assembled wire message, including a ForwardChunk wrapper.
+// Check the fully assembled WebSocket result frame.
 // Diagnostics are optional; never reject a valid response just to retain them.
 func checkOutcomeMessage(outcome *pb.ForwardOutcome, message proto.Message) error {
 	if len(outcome.GetUpstream().GetBody()) > sdk.MaxBufferedResponseBytes {

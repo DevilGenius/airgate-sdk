@@ -142,6 +142,7 @@ func isolateRunGlobals(t *testing.T) func() {
 }
 
 type runGatewayPlugin struct {
+	testExecutor
 	initErr error
 }
 
@@ -167,9 +168,7 @@ func (p *runGatewayPlugin) Routes() []sdk.RouteDefinition {
 	}
 }
 func (p *runGatewayPlugin) ValidateAccount(context.Context, map[string]string) error { return nil }
-func (p *runGatewayPlugin) Forward(context.Context, *sdk.ForwardRequest) (sdk.ForwardOutcome, error) {
-	return sdk.ForwardOutcome{Kind: sdk.OutcomeSuccess}, nil
-}
+
 func (p *runGatewayPlugin) HandleWebSocket(context.Context, sdk.WebSocketConn) (sdk.ForwardOutcome, error) {
 	return sdk.ForwardOutcome{}, sdk.ErrNotSupported
 }

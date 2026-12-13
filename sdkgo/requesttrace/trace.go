@@ -24,7 +24,7 @@ type Capture struct {
 	closed    bool
 }
 
-// Start scopes tracing to one Forward attempt. Disabled tracing allocates no collector.
+// Start scopes tracing to one outbound attempt. Disabled tracing allocates no collector.
 func Start(ctx context.Context, enabled bool) (context.Context, *Capture) {
 	if !enabled {
 		return ctx, nil

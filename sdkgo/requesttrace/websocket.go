@@ -13,7 +13,7 @@ import (
 )
 
 // WebSocket observes application messages at the wire boundary. Control frames
-// stay untouched. A connection belongs to the Forward context used to dial it.
+// stay untouched. A connection belongs to the request context used to dial it.
 type WebSocket struct {
 	conn     *websocket.Conn
 	ctx      context.Context

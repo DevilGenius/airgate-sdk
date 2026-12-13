@@ -120,22 +120,3 @@ func TestOutcomeKind_UnknownIsZeroValue(t *testing.T) {
 		t.Fatal("zero Kind must not trigger any positive predicate")
 	}
 }
-
-func TestFailoverScopeModelReroute(t *testing.T) {
-	if sdk.FailoverScopeModelReroute != "model_reroute" {
-		t.Fatalf("model reroute scope = %q", sdk.FailoverScopeModelReroute)
-	}
-
-	if !(sdk.ForwardOutcome{Kind: sdk.OutcomeClientError, FailoverScope: sdk.FailoverScopeModelReroute, ModelFallbackReason: sdk.ModelFallbackContextWindow}).RequestsModelFallback() {
-		t.Fatal("context window fallback signal rejected")
-	}
-	for _, outcome := range []sdk.ForwardOutcome{
-		{Kind: sdk.OutcomeSuccess, FailoverScope: sdk.FailoverScopeModelReroute, ModelFallbackReason: sdk.ModelFallbackContextWindow},
-		{Kind: sdk.OutcomeClientError, FailoverScope: sdk.FailoverScopeDispatchCandidate, ModelFallbackReason: sdk.ModelFallbackContextWindow},
-		{Kind: sdk.OutcomeClientError, FailoverScope: sdk.FailoverScopeModelReroute},
-	} {
-		if outcome.RequestsModelFallback() {
-			t.Fatalf("invalid model fallback accepted: %+v", outcome)
-		}
-	}
-}

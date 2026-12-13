@@ -21,7 +21,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// OutcomeKind 插件对一次 Forward 的判决。
+// OutcomeKind WebSocket 会话结束时的判决。
 // 字段值与 sdk.OutcomeKind 常量一一对应；0 = UNKNOWN（插件未声明）。
 type OutcomeKind int32
 
@@ -145,7 +145,7 @@ func (x WebSocketFrame_FrameType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use WebSocketFrame_FrameType.Descriptor instead.
 func (WebSocketFrame_FrameType) EnumDescriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{34, 0}
+	return file_plugin_proto_rawDescGZIP(), []int{31, 0}
 }
 
 type MiddlewareDecision_Action int32
@@ -194,7 +194,7 @@ func (x MiddlewareDecision_Action) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MiddlewareDecision_Action.Descriptor instead.
 func (MiddlewareDecision_Action) EnumDescriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{46, 0}
+	return file_plugin_proto_rawDescGZIP(), []int{43, 0}
 }
 
 type Empty struct {
@@ -556,17 +556,16 @@ func (x *DispatchDSLProto) GetRules() []*DispatchRuleProto {
 }
 
 type DispatchRuleProto struct {
-	state                 protoimpl.MessageState    `protogen:"open.v1"`
-	Id                    string                    `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	When                  *DispatchWhenProto        `protobuf:"bytes,2,opt,name=when,proto3" json:"when,omitempty"`
-	Model                 *DispatchModelProto       `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
-	Operation             string                    `protobuf:"bytes,4,opt,name=operation,proto3" json:"operation,omitempty"`
-	TimeoutProfile        string                    `protobuf:"bytes,5,opt,name=timeout_profile,json=timeoutProfile,proto3" json:"timeout_profile,omitempty"`
-	Gate                  *DispatchGateProto        `protobuf:"bytes,6,opt,name=gate,proto3" json:"gate,omitempty"`
-	Candidates            []*DispatchCandidateProto `protobuf:"bytes,7,rep,name=candidates,proto3" json:"candidates,omitempty"`
-	ContextWindowFallback string                    `protobuf:"bytes,8,opt,name=context_window_fallback,json=contextWindowFallback,proto3" json:"context_window_fallback,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state          protoimpl.MessageState    `protogen:"open.v1"`
+	Id             string                    `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	When           *DispatchWhenProto        `protobuf:"bytes,2,opt,name=when,proto3" json:"when,omitempty"`
+	Model          *DispatchModelProto       `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	Operation      string                    `protobuf:"bytes,4,opt,name=operation,proto3" json:"operation,omitempty"`
+	TimeoutProfile string                    `protobuf:"bytes,5,opt,name=timeout_profile,json=timeoutProfile,proto3" json:"timeout_profile,omitempty"`
+	Gate           *DispatchGateProto        `protobuf:"bytes,6,opt,name=gate,proto3" json:"gate,omitempty"`
+	Candidates     []*DispatchCandidateProto `protobuf:"bytes,7,rep,name=candidates,proto3" json:"candidates,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *DispatchRuleProto) Reset() {
@@ -646,13 +645,6 @@ func (x *DispatchRuleProto) GetCandidates() []*DispatchCandidateProto {
 		return x.Candidates
 	}
 	return nil
-}
-
-func (x *DispatchRuleProto) GetContextWindowFallback() string {
-	if x != nil {
-		return x.ContextWindowFallback
-	}
-	return ""
 }
 
 type DispatchWhenProto struct {
@@ -1559,190 +1551,6 @@ func (x *AccountProto) GetProxyUrl() string {
 	return ""
 }
 
-type ForwardRequest struct {
-	state           protoimpl.MessageState   `protogen:"open.v1"`
-	Body            []byte                   `protobuf:"bytes,1,opt,name=body,proto3" json:"body,omitempty"`
-	Headers         map[string]*HeaderValues `protobuf:"bytes,2,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	Model           string                   `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
-	Stream          bool                     `protobuf:"varint,4,opt,name=stream,proto3" json:"stream,omitempty"`
-	Account         *AccountProto            `protobuf:"bytes,5,opt,name=account,proto3" json:"account,omitempty"`
-	DispatchPlan    *DispatchPlanProto       `protobuf:"bytes,6,opt,name=dispatch_plan,json=dispatchPlan,proto3" json:"dispatch_plan,omitempty"`
-	TraceFinalError bool                     `protobuf:"varint,7,opt,name=trace_final_error,json=traceFinalError,proto3" json:"trace_final_error,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *ForwardRequest) Reset() {
-	*x = ForwardRequest{}
-	mi := &file_plugin_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ForwardRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ForwardRequest) ProtoMessage() {}
-
-func (x *ForwardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ForwardRequest.ProtoReflect.Descriptor instead.
-func (*ForwardRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *ForwardRequest) GetBody() []byte {
-	if x != nil {
-		return x.Body
-	}
-	return nil
-}
-
-func (x *ForwardRequest) GetHeaders() map[string]*HeaderValues {
-	if x != nil {
-		return x.Headers
-	}
-	return nil
-}
-
-func (x *ForwardRequest) GetModel() string {
-	if x != nil {
-		return x.Model
-	}
-	return ""
-}
-
-func (x *ForwardRequest) GetStream() bool {
-	if x != nil {
-		return x.Stream
-	}
-	return false
-}
-
-func (x *ForwardRequest) GetAccount() *AccountProto {
-	if x != nil {
-		return x.Account
-	}
-	return nil
-}
-
-func (x *ForwardRequest) GetDispatchPlan() *DispatchPlanProto {
-	if x != nil {
-		return x.DispatchPlan
-	}
-	return nil
-}
-
-func (x *ForwardRequest) GetTraceFinalError() bool {
-	if x != nil {
-		return x.TraceFinalError
-	}
-	return false
-}
-
-type DispatchPlanProto struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	ClientModel     string                 `protobuf:"bytes,1,opt,name=client_model,json=clientModel,proto3" json:"client_model,omitempty"`
-	SchedulingModel string                 `protobuf:"bytes,2,opt,name=scheduling_model,json=schedulingModel,proto3" json:"scheduling_model,omitempty"`
-	WireModel       string                 `protobuf:"bytes,3,opt,name=wire_model,json=wireModel,proto3" json:"wire_model,omitempty"`
-	RuleId          string                 `protobuf:"bytes,4,opt,name=rule_id,json=ruleId,proto3" json:"rule_id,omitempty"`
-	Operation       string                 `protobuf:"bytes,5,opt,name=operation,proto3" json:"operation,omitempty"`
-	TimeoutProfile  string                 `protobuf:"bytes,6,opt,name=timeout_profile,json=timeoutProfile,proto3" json:"timeout_profile,omitempty"`
-	Gate            *DispatchGateProto     `protobuf:"bytes,7,opt,name=gate,proto3" json:"gate,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *DispatchPlanProto) Reset() {
-	*x = DispatchPlanProto{}
-	mi := &file_plugin_proto_msgTypes[20]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DispatchPlanProto) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DispatchPlanProto) ProtoMessage() {}
-
-func (x *DispatchPlanProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[20]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DispatchPlanProto.ProtoReflect.Descriptor instead.
-func (*DispatchPlanProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{20}
-}
-
-func (x *DispatchPlanProto) GetClientModel() string {
-	if x != nil {
-		return x.ClientModel
-	}
-	return ""
-}
-
-func (x *DispatchPlanProto) GetSchedulingModel() string {
-	if x != nil {
-		return x.SchedulingModel
-	}
-	return ""
-}
-
-func (x *DispatchPlanProto) GetWireModel() string {
-	if x != nil {
-		return x.WireModel
-	}
-	return ""
-}
-
-func (x *DispatchPlanProto) GetRuleId() string {
-	if x != nil {
-		return x.RuleId
-	}
-	return ""
-}
-
-func (x *DispatchPlanProto) GetOperation() string {
-	if x != nil {
-		return x.Operation
-	}
-	return ""
-}
-
-func (x *DispatchPlanProto) GetTimeoutProfile() string {
-	if x != nil {
-		return x.TimeoutProfile
-	}
-	return ""
-}
-
-func (x *DispatchPlanProto) GetGate() *DispatchGateProto {
-	if x != nil {
-		return x.Gate
-	}
-	return nil
-}
-
 // UpstreamResponse 上游返回的原始 HTTP 快照。
 type UpstreamResponse struct {
 	state         protoimpl.MessageState   `protogen:"open.v1"`
@@ -1755,7 +1563,7 @@ type UpstreamResponse struct {
 
 func (x *UpstreamResponse) Reset() {
 	*x = UpstreamResponse{}
-	mi := &file_plugin_proto_msgTypes[21]
+	mi := &file_plugin_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1767,7 +1575,7 @@ func (x *UpstreamResponse) String() string {
 func (*UpstreamResponse) ProtoMessage() {}
 
 func (x *UpstreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[21]
+	mi := &file_plugin_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1780,7 +1588,7 @@ func (x *UpstreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpstreamResponse.ProtoReflect.Descriptor instead.
 func (*UpstreamResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{21}
+	return file_plugin_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UpstreamResponse) GetStatusCode() int32 {
@@ -1840,7 +1648,7 @@ type Usage struct {
 
 func (x *Usage) Reset() {
 	*x = Usage{}
-	mi := &file_plugin_proto_msgTypes[22]
+	mi := &file_plugin_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1852,7 +1660,7 @@ func (x *Usage) String() string {
 func (*Usage) ProtoMessage() {}
 
 func (x *Usage) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[22]
+	mi := &file_plugin_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1865,7 +1673,7 @@ func (x *Usage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Usage.ProtoReflect.Descriptor instead.
 func (*Usage) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{22}
+	return file_plugin_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Usage) GetModel() string {
@@ -2036,7 +1844,7 @@ func (x *Usage) GetWsDialMs() int64 {
 	return 0
 }
 
-// ForwardOutcome 插件对一次 Forward 的完整判决结果。
+// ForwardOutcome WebSocket 会话的最终结果。
 type ForwardOutcome struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	Kind                 OutcomeKind            `protobuf:"varint,1,opt,name=kind,proto3,enum=airgate.plugin.v1.OutcomeKind" json:"kind,omitempty"`
@@ -2049,15 +1857,13 @@ type ForwardOutcome struct {
 	FailoverScope        string                 `protobuf:"bytes,8,opt,name=failover_scope,json=failoverScope,proto3" json:"failover_scope,omitempty"`
 	FinalErrorDiagnostic *FinalErrorDiagnostic  `protobuf:"bytes,9,opt,name=final_error_diagnostic,json=finalErrorDiagnostic,proto3" json:"final_error_diagnostic,omitempty"`
 	SafetyRejected       bool                   `protobuf:"varint,10,opt,name=safety_rejected,json=safetyRejected,proto3" json:"safety_rejected,omitempty"`
-	// Failure condition only; Core selects the target from DispatchPlan.
-	ModelFallbackReason string `protobuf:"bytes,11,opt,name=model_fallback_reason,json=modelFallbackReason,proto3" json:"model_fallback_reason,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ForwardOutcome) Reset() {
 	*x = ForwardOutcome{}
-	mi := &file_plugin_proto_msgTypes[23]
+	mi := &file_plugin_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2069,7 +1875,7 @@ func (x *ForwardOutcome) String() string {
 func (*ForwardOutcome) ProtoMessage() {}
 
 func (x *ForwardOutcome) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[23]
+	mi := &file_plugin_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2082,7 +1888,7 @@ func (x *ForwardOutcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForwardOutcome.ProtoReflect.Descriptor instead.
 func (*ForwardOutcome) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{23}
+	return file_plugin_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ForwardOutcome) GetKind() OutcomeKind {
@@ -2155,13 +1961,6 @@ func (x *ForwardOutcome) GetSafetyRejected() bool {
 	return false
 }
 
-func (x *ForwardOutcome) GetModelFallbackReason() string {
-	if x != nil {
-		return x.ModelFallbackReason
-	}
-	return ""
-}
-
 type OutboundRequestDiagnostic struct {
 	state            protoimpl.MessageState   `protogen:"open.v1"`
 	Transport        string                   `protobuf:"bytes,1,opt,name=transport,proto3" json:"transport,omitempty"`
@@ -2177,7 +1976,7 @@ type OutboundRequestDiagnostic struct {
 
 func (x *OutboundRequestDiagnostic) Reset() {
 	*x = OutboundRequestDiagnostic{}
-	mi := &file_plugin_proto_msgTypes[24]
+	mi := &file_plugin_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2189,7 +1988,7 @@ func (x *OutboundRequestDiagnostic) String() string {
 func (*OutboundRequestDiagnostic) ProtoMessage() {}
 
 func (x *OutboundRequestDiagnostic) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[24]
+	mi := &file_plugin_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2202,7 +2001,7 @@ func (x *OutboundRequestDiagnostic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OutboundRequestDiagnostic.ProtoReflect.Descriptor instead.
 func (*OutboundRequestDiagnostic) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{24}
+	return file_plugin_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *OutboundRequestDiagnostic) GetTransport() string {
@@ -2264,7 +2063,7 @@ type FinalErrorDiagnostic struct {
 
 func (x *FinalErrorDiagnostic) Reset() {
 	*x = FinalErrorDiagnostic{}
-	mi := &file_plugin_proto_msgTypes[25]
+	mi := &file_plugin_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2276,7 +2075,7 @@ func (x *FinalErrorDiagnostic) String() string {
 func (*FinalErrorDiagnostic) ProtoMessage() {}
 
 func (x *FinalErrorDiagnostic) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[25]
+	mi := &file_plugin_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2289,7 +2088,7 @@ func (x *FinalErrorDiagnostic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinalErrorDiagnostic.ProtoReflect.Descriptor instead.
 func (*FinalErrorDiagnostic) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{25}
+	return file_plugin_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *FinalErrorDiagnostic) GetOutboundRequests() []*OutboundRequestDiagnostic {
@@ -2306,82 +2105,6 @@ func (x *FinalErrorDiagnostic) GetUpstreamErrorBody() []byte {
 	return nil
 }
 
-type ForwardChunk struct {
-	state         protoimpl.MessageState   `protogen:"open.v1"`
-	Data          []byte                   `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
-	Done          bool                     `protobuf:"varint,2,opt,name=done,proto3" json:"done,omitempty"`
-	FinalOutcome  *ForwardOutcome          `protobuf:"bytes,3,opt,name=final_outcome,json=finalOutcome,proto3" json:"final_outcome,omitempty"`
-	StatusCode    int32                    `protobuf:"varint,4,opt,name=status_code,json=statusCode,proto3" json:"status_code,omitempty"`
-	Headers       map[string]*HeaderValues `protobuf:"bytes,5,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ForwardChunk) Reset() {
-	*x = ForwardChunk{}
-	mi := &file_plugin_proto_msgTypes[26]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ForwardChunk) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ForwardChunk) ProtoMessage() {}
-
-func (x *ForwardChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[26]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ForwardChunk.ProtoReflect.Descriptor instead.
-func (*ForwardChunk) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{26}
-}
-
-func (x *ForwardChunk) GetData() []byte {
-	if x != nil {
-		return x.Data
-	}
-	return nil
-}
-
-func (x *ForwardChunk) GetDone() bool {
-	if x != nil {
-		return x.Done
-	}
-	return false
-}
-
-func (x *ForwardChunk) GetFinalOutcome() *ForwardOutcome {
-	if x != nil {
-		return x.FinalOutcome
-	}
-	return nil
-}
-
-func (x *ForwardChunk) GetStatusCode() int32 {
-	if x != nil {
-		return x.StatusCode
-	}
-	return 0
-}
-
-func (x *ForwardChunk) GetHeaders() map[string]*HeaderValues {
-	if x != nil {
-		return x.Headers
-	}
-	return nil
-}
-
 type CredentialsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Credentials   map[string]string      `protobuf:"bytes,1,rep,name=credentials,proto3" json:"credentials,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
@@ -2391,7 +2114,7 @@ type CredentialsRequest struct {
 
 func (x *CredentialsRequest) Reset() {
 	*x = CredentialsRequest{}
-	mi := &file_plugin_proto_msgTypes[27]
+	mi := &file_plugin_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2403,7 +2126,7 @@ func (x *CredentialsRequest) String() string {
 func (*CredentialsRequest) ProtoMessage() {}
 
 func (x *CredentialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[27]
+	mi := &file_plugin_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2416,7 +2139,7 @@ func (x *CredentialsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CredentialsRequest.ProtoReflect.Descriptor instead.
 func (*CredentialsRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{27}
+	return file_plugin_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *CredentialsRequest) GetCredentials() map[string]string {
@@ -2440,7 +2163,7 @@ type HttpRequest struct {
 
 func (x *HttpRequest) Reset() {
 	*x = HttpRequest{}
-	mi := &file_plugin_proto_msgTypes[28]
+	mi := &file_plugin_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2452,7 +2175,7 @@ func (x *HttpRequest) String() string {
 func (*HttpRequest) ProtoMessage() {}
 
 func (x *HttpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[28]
+	mi := &file_plugin_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2465,7 +2188,7 @@ func (x *HttpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HttpRequest.ProtoReflect.Descriptor instead.
 func (*HttpRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{28}
+	return file_plugin_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *HttpRequest) GetMethod() string {
@@ -2521,7 +2244,7 @@ type HttpResponse struct {
 
 func (x *HttpResponse) Reset() {
 	*x = HttpResponse{}
-	mi := &file_plugin_proto_msgTypes[29]
+	mi := &file_plugin_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2533,7 +2256,7 @@ func (x *HttpResponse) String() string {
 func (*HttpResponse) ProtoMessage() {}
 
 func (x *HttpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[29]
+	mi := &file_plugin_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2546,7 +2269,7 @@ func (x *HttpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HttpResponse.ProtoReflect.Descriptor instead.
 func (*HttpResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{29}
+	return file_plugin_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *HttpResponse) GetStatusCode() int32 {
@@ -2582,7 +2305,7 @@ type HttpResponseChunk struct {
 
 func (x *HttpResponseChunk) Reset() {
 	*x = HttpResponseChunk{}
-	mi := &file_plugin_proto_msgTypes[30]
+	mi := &file_plugin_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2594,7 +2317,7 @@ func (x *HttpResponseChunk) String() string {
 func (*HttpResponseChunk) ProtoMessage() {}
 
 func (x *HttpResponseChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[30]
+	mi := &file_plugin_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2607,7 +2330,7 @@ func (x *HttpResponseChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HttpResponseChunk.ProtoReflect.Descriptor instead.
 func (*HttpResponseChunk) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{30}
+	return file_plugin_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *HttpResponseChunk) GetData() []byte {
@@ -2648,7 +2371,7 @@ type BackgroundTaskProto struct {
 
 func (x *BackgroundTaskProto) Reset() {
 	*x = BackgroundTaskProto{}
-	mi := &file_plugin_proto_msgTypes[31]
+	mi := &file_plugin_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2660,7 +2383,7 @@ func (x *BackgroundTaskProto) String() string {
 func (*BackgroundTaskProto) ProtoMessage() {}
 
 func (x *BackgroundTaskProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[31]
+	mi := &file_plugin_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2673,7 +2396,7 @@ func (x *BackgroundTaskProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BackgroundTaskProto.ProtoReflect.Descriptor instead.
 func (*BackgroundTaskProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{31}
+	return file_plugin_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *BackgroundTaskProto) GetName() string {
@@ -2699,7 +2422,7 @@ type BackgroundTasksResponse struct {
 
 func (x *BackgroundTasksResponse) Reset() {
 	*x = BackgroundTasksResponse{}
-	mi := &file_plugin_proto_msgTypes[32]
+	mi := &file_plugin_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2711,7 +2434,7 @@ func (x *BackgroundTasksResponse) String() string {
 func (*BackgroundTasksResponse) ProtoMessage() {}
 
 func (x *BackgroundTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[32]
+	mi := &file_plugin_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2724,7 +2447,7 @@ func (x *BackgroundTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BackgroundTasksResponse.ProtoReflect.Descriptor instead.
 func (*BackgroundTasksResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{32}
+	return file_plugin_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *BackgroundTasksResponse) GetTasks() []*BackgroundTaskProto {
@@ -2743,7 +2466,7 @@ type RunBackgroundTaskRequest struct {
 
 func (x *RunBackgroundTaskRequest) Reset() {
 	*x = RunBackgroundTaskRequest{}
-	mi := &file_plugin_proto_msgTypes[33]
+	mi := &file_plugin_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2755,7 +2478,7 @@ func (x *RunBackgroundTaskRequest) String() string {
 func (*RunBackgroundTaskRequest) ProtoMessage() {}
 
 func (x *RunBackgroundTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[33]
+	mi := &file_plugin_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2768,7 +2491,7 @@ func (x *RunBackgroundTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunBackgroundTaskRequest.ProtoReflect.Descriptor instead.
 func (*RunBackgroundTaskRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{33}
+	return file_plugin_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RunBackgroundTaskRequest) GetName() string {
@@ -2795,7 +2518,7 @@ type WebSocketFrame struct {
 
 func (x *WebSocketFrame) Reset() {
 	*x = WebSocketFrame{}
-	mi := &file_plugin_proto_msgTypes[34]
+	mi := &file_plugin_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2807,7 +2530,7 @@ func (x *WebSocketFrame) String() string {
 func (*WebSocketFrame) ProtoMessage() {}
 
 func (x *WebSocketFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[34]
+	mi := &file_plugin_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2820,7 +2543,7 @@ func (x *WebSocketFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebSocketFrame.ProtoReflect.Descriptor instead.
 func (*WebSocketFrame) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{34}
+	return file_plugin_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *WebSocketFrame) GetType() WebSocketFrame_FrameType {
@@ -2879,7 +2602,7 @@ type WebSocketConnectInfo struct {
 
 func (x *WebSocketConnectInfo) Reset() {
 	*x = WebSocketConnectInfo{}
-	mi := &file_plugin_proto_msgTypes[35]
+	mi := &file_plugin_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2891,7 +2614,7 @@ func (x *WebSocketConnectInfo) String() string {
 func (*WebSocketConnectInfo) ProtoMessage() {}
 
 func (x *WebSocketConnectInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[35]
+	mi := &file_plugin_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2904,7 +2627,7 @@ func (x *WebSocketConnectInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebSocketConnectInfo.ProtoReflect.Descriptor instead.
 func (*WebSocketConnectInfo) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{35}
+	return file_plugin_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *WebSocketConnectInfo) GetPath() string {
@@ -2959,7 +2682,7 @@ type WebAssetFile struct {
 
 func (x *WebAssetFile) Reset() {
 	*x = WebAssetFile{}
-	mi := &file_plugin_proto_msgTypes[36]
+	mi := &file_plugin_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2971,7 +2694,7 @@ func (x *WebAssetFile) String() string {
 func (*WebAssetFile) ProtoMessage() {}
 
 func (x *WebAssetFile) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[36]
+	mi := &file_plugin_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2984,7 +2707,7 @@ func (x *WebAssetFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebAssetFile.ProtoReflect.Descriptor instead.
 func (*WebAssetFile) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{36}
+	return file_plugin_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *WebAssetFile) GetPath() string {
@@ -3011,7 +2734,7 @@ type WebAssetsResponse struct {
 
 func (x *WebAssetsResponse) Reset() {
 	*x = WebAssetsResponse{}
-	mi := &file_plugin_proto_msgTypes[37]
+	mi := &file_plugin_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3023,7 +2746,7 @@ func (x *WebAssetsResponse) String() string {
 func (*WebAssetsResponse) ProtoMessage() {}
 
 func (x *WebAssetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[37]
+	mi := &file_plugin_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3036,7 +2759,7 @@ func (x *WebAssetsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WebAssetsResponse.ProtoReflect.Descriptor instead.
 func (*WebAssetsResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{37}
+	return file_plugin_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *WebAssetsResponse) GetFiles() []*WebAssetFile {
@@ -3065,7 +2788,7 @@ type PayloadSchemaProto struct {
 
 func (x *PayloadSchemaProto) Reset() {
 	*x = PayloadSchemaProto{}
-	mi := &file_plugin_proto_msgTypes[38]
+	mi := &file_plugin_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3077,7 +2800,7 @@ func (x *PayloadSchemaProto) String() string {
 func (*PayloadSchemaProto) ProtoMessage() {}
 
 func (x *PayloadSchemaProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[38]
+	mi := &file_plugin_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3090,7 +2813,7 @@ func (x *PayloadSchemaProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayloadSchemaProto.ProtoReflect.Descriptor instead.
 func (*PayloadSchemaProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{38}
+	return file_plugin_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *PayloadSchemaProto) GetContentType() string {
@@ -3135,7 +2858,7 @@ type RouteSchemaProto struct {
 
 func (x *RouteSchemaProto) Reset() {
 	*x = RouteSchemaProto{}
-	mi := &file_plugin_proto_msgTypes[39]
+	mi := &file_plugin_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3147,7 +2870,7 @@ func (x *RouteSchemaProto) String() string {
 func (*RouteSchemaProto) ProtoMessage() {}
 
 func (x *RouteSchemaProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[39]
+	mi := &file_plugin_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3160,7 +2883,7 @@ func (x *RouteSchemaProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteSchemaProto.ProtoReflect.Descriptor instead.
 func (*RouteSchemaProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{39}
+	return file_plugin_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RouteSchemaProto) GetMethod() string {
@@ -3218,7 +2941,7 @@ type TaskSchemaProto struct {
 
 func (x *TaskSchemaProto) Reset() {
 	*x = TaskSchemaProto{}
-	mi := &file_plugin_proto_msgTypes[40]
+	mi := &file_plugin_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3230,7 +2953,7 @@ func (x *TaskSchemaProto) String() string {
 func (*TaskSchemaProto) ProtoMessage() {}
 
 func (x *TaskSchemaProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[40]
+	mi := &file_plugin_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3243,7 +2966,7 @@ func (x *TaskSchemaProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskSchemaProto.ProtoReflect.Descriptor instead.
 func (*TaskSchemaProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{40}
+	return file_plugin_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *TaskSchemaProto) GetType() string {
@@ -3294,7 +3017,7 @@ type EventSchemaProto struct {
 
 func (x *EventSchemaProto) Reset() {
 	*x = EventSchemaProto{}
-	mi := &file_plugin_proto_msgTypes[41]
+	mi := &file_plugin_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3306,7 +3029,7 @@ func (x *EventSchemaProto) String() string {
 func (*EventSchemaProto) ProtoMessage() {}
 
 func (x *EventSchemaProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[41]
+	mi := &file_plugin_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3319,7 +3042,7 @@ func (x *EventSchemaProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventSchemaProto.ProtoReflect.Descriptor instead.
 func (*EventSchemaProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{41}
+	return file_plugin_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *EventSchemaProto) GetType() string {
@@ -3373,7 +3096,7 @@ type InvokeSchemaProto struct {
 
 func (x *InvokeSchemaProto) Reset() {
 	*x = InvokeSchemaProto{}
-	mi := &file_plugin_proto_msgTypes[42]
+	mi := &file_plugin_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3385,7 +3108,7 @@ func (x *InvokeSchemaProto) String() string {
 func (*InvokeSchemaProto) ProtoMessage() {}
 
 func (x *InvokeSchemaProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[42]
+	mi := &file_plugin_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3398,7 +3121,7 @@ func (x *InvokeSchemaProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvokeSchemaProto.ProtoReflect.Descriptor instead.
 func (*InvokeSchemaProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{42}
+	return file_plugin_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *InvokeSchemaProto) GetMethod() string {
@@ -3470,7 +3193,7 @@ type PluginSchemaResponse struct {
 
 func (x *PluginSchemaResponse) Reset() {
 	*x = PluginSchemaResponse{}
-	mi := &file_plugin_proto_msgTypes[43]
+	mi := &file_plugin_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3482,7 +3205,7 @@ func (x *PluginSchemaResponse) String() string {
 func (*PluginSchemaResponse) ProtoMessage() {}
 
 func (x *PluginSchemaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[43]
+	mi := &file_plugin_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3495,7 +3218,7 @@ func (x *PluginSchemaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginSchemaResponse.ProtoReflect.Descriptor instead.
 func (*PluginSchemaResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{43}
+	return file_plugin_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *PluginSchemaResponse) GetRoutes() []*RouteSchemaProto {
@@ -3556,7 +3279,7 @@ type MiddlewareRequest struct {
 
 func (x *MiddlewareRequest) Reset() {
 	*x = MiddlewareRequest{}
-	mi := &file_plugin_proto_msgTypes[44]
+	mi := &file_plugin_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3568,7 +3291,7 @@ func (x *MiddlewareRequest) String() string {
 func (*MiddlewareRequest) ProtoMessage() {}
 
 func (x *MiddlewareRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[44]
+	mi := &file_plugin_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3581,7 +3304,7 @@ func (x *MiddlewareRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MiddlewareRequest.ProtoReflect.Descriptor instead.
 func (*MiddlewareRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{44}
+	return file_plugin_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *MiddlewareRequest) GetRequestId() string {
@@ -3683,7 +3406,7 @@ type MiddlewareEvent struct {
 
 func (x *MiddlewareEvent) Reset() {
 	*x = MiddlewareEvent{}
-	mi := &file_plugin_proto_msgTypes[45]
+	mi := &file_plugin_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3695,7 +3418,7 @@ func (x *MiddlewareEvent) String() string {
 func (*MiddlewareEvent) ProtoMessage() {}
 
 func (x *MiddlewareEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[45]
+	mi := &file_plugin_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3708,7 +3431,7 @@ func (x *MiddlewareEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MiddlewareEvent.ProtoReflect.Descriptor instead.
 func (*MiddlewareEvent) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{45}
+	return file_plugin_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *MiddlewareEvent) GetRequestId() string {
@@ -3833,7 +3556,7 @@ type MiddlewareDecision struct {
 
 func (x *MiddlewareDecision) Reset() {
 	*x = MiddlewareDecision{}
-	mi := &file_plugin_proto_msgTypes[46]
+	mi := &file_plugin_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3845,7 +3568,7 @@ func (x *MiddlewareDecision) String() string {
 func (*MiddlewareDecision) ProtoMessage() {}
 
 func (x *MiddlewareDecision) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[46]
+	mi := &file_plugin_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3858,7 +3581,7 @@ func (x *MiddlewareDecision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MiddlewareDecision.ProtoReflect.Descriptor instead.
 func (*MiddlewareDecision) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{46}
+	return file_plugin_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *MiddlewareDecision) GetAction() MiddlewareDecision_Action {
@@ -3908,7 +3631,7 @@ type EventSubscriptionProto struct {
 
 func (x *EventSubscriptionProto) Reset() {
 	*x = EventSubscriptionProto{}
-	mi := &file_plugin_proto_msgTypes[47]
+	mi := &file_plugin_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3920,7 +3643,7 @@ func (x *EventSubscriptionProto) String() string {
 func (*EventSubscriptionProto) ProtoMessage() {}
 
 func (x *EventSubscriptionProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[47]
+	mi := &file_plugin_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3933,7 +3656,7 @@ func (x *EventSubscriptionProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventSubscriptionProto.ProtoReflect.Descriptor instead.
 func (*EventSubscriptionProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{47}
+	return file_plugin_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *EventSubscriptionProto) GetType() string {
@@ -3973,7 +3696,7 @@ type EventSubscriptionsResponse struct {
 
 func (x *EventSubscriptionsResponse) Reset() {
 	*x = EventSubscriptionsResponse{}
-	mi := &file_plugin_proto_msgTypes[48]
+	mi := &file_plugin_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3985,7 +3708,7 @@ func (x *EventSubscriptionsResponse) String() string {
 func (*EventSubscriptionsResponse) ProtoMessage() {}
 
 func (x *EventSubscriptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[48]
+	mi := &file_plugin_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3998,7 +3721,7 @@ func (x *EventSubscriptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventSubscriptionsResponse.ProtoReflect.Descriptor instead.
 func (*EventSubscriptionsResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{48}
+	return file_plugin_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *EventSubscriptionsResponse) GetSubscriptions() []*EventSubscriptionProto {
@@ -4025,7 +3748,7 @@ type PluginEvent struct {
 
 func (x *PluginEvent) Reset() {
 	*x = PluginEvent{}
-	mi := &file_plugin_proto_msgTypes[49]
+	mi := &file_plugin_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4037,7 +3760,7 @@ func (x *PluginEvent) String() string {
 func (*PluginEvent) ProtoMessage() {}
 
 func (x *PluginEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[49]
+	mi := &file_plugin_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4050,7 +3773,7 @@ func (x *PluginEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginEvent.ProtoReflect.Descriptor instead.
 func (*PluginEvent) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{49}
+	return file_plugin_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *PluginEvent) GetId() string {
@@ -4126,7 +3849,7 @@ type EventHandleResponse struct {
 
 func (x *EventHandleResponse) Reset() {
 	*x = EventHandleResponse{}
-	mi := &file_plugin_proto_msgTypes[50]
+	mi := &file_plugin_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4138,7 +3861,7 @@ func (x *EventHandleResponse) String() string {
 func (*EventHandleResponse) ProtoMessage() {}
 
 func (x *EventHandleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[50]
+	mi := &file_plugin_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4151,7 +3874,7 @@ func (x *EventHandleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventHandleResponse.ProtoReflect.Descriptor instead.
 func (*EventHandleResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{50}
+	return file_plugin_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *EventHandleResponse) GetSuccess() bool {
@@ -4180,7 +3903,7 @@ type HostInvokeRequest struct {
 
 func (x *HostInvokeRequest) Reset() {
 	*x = HostInvokeRequest{}
-	mi := &file_plugin_proto_msgTypes[51]
+	mi := &file_plugin_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4192,7 +3915,7 @@ func (x *HostInvokeRequest) String() string {
 func (*HostInvokeRequest) ProtoMessage() {}
 
 func (x *HostInvokeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[51]
+	mi := &file_plugin_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4205,7 +3928,7 @@ func (x *HostInvokeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostInvokeRequest.ProtoReflect.Descriptor instead.
 func (*HostInvokeRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{51}
+	return file_plugin_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *HostInvokeRequest) GetMethod() string {
@@ -4247,7 +3970,7 @@ type HostInvokeResponse struct {
 
 func (x *HostInvokeResponse) Reset() {
 	*x = HostInvokeResponse{}
-	mi := &file_plugin_proto_msgTypes[52]
+	mi := &file_plugin_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4259,7 +3982,7 @@ func (x *HostInvokeResponse) String() string {
 func (*HostInvokeResponse) ProtoMessage() {}
 
 func (x *HostInvokeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[52]
+	mi := &file_plugin_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4272,7 +3995,7 @@ func (x *HostInvokeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostInvokeResponse.ProtoReflect.Descriptor instead.
 func (*HostInvokeResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{52}
+	return file_plugin_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *HostInvokeResponse) GetStatus() string {
@@ -4311,7 +4034,7 @@ type HostStreamFrame struct {
 
 func (x *HostStreamFrame) Reset() {
 	*x = HostStreamFrame{}
-	mi := &file_plugin_proto_msgTypes[53]
+	mi := &file_plugin_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4323,7 +4046,7 @@ func (x *HostStreamFrame) String() string {
 func (*HostStreamFrame) ProtoMessage() {}
 
 func (x *HostStreamFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[53]
+	mi := &file_plugin_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4336,7 +4059,7 @@ func (x *HostStreamFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostStreamFrame.ProtoReflect.Descriptor instead.
 func (*HostStreamFrame) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{53}
+	return file_plugin_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *HostStreamFrame) GetMethod() string {
@@ -4400,7 +4123,7 @@ type ProcessTaskRequest struct {
 
 func (x *ProcessTaskRequest) Reset() {
 	*x = ProcessTaskRequest{}
-	mi := &file_plugin_proto_msgTypes[54]
+	mi := &file_plugin_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4412,7 +4135,7 @@ func (x *ProcessTaskRequest) String() string {
 func (*ProcessTaskRequest) ProtoMessage() {}
 
 func (x *ProcessTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[54]
+	mi := &file_plugin_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4425,7 +4148,7 @@ func (x *ProcessTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessTaskRequest.ProtoReflect.Descriptor instead.
 func (*ProcessTaskRequest) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{54}
+	return file_plugin_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ProcessTaskRequest) GetTaskId() int64 {
@@ -4466,7 +4189,7 @@ type ProcessTaskResponse struct {
 
 func (x *ProcessTaskResponse) Reset() {
 	*x = ProcessTaskResponse{}
-	mi := &file_plugin_proto_msgTypes[55]
+	mi := &file_plugin_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4478,7 +4201,7 @@ func (x *ProcessTaskResponse) String() string {
 func (*ProcessTaskResponse) ProtoMessage() {}
 
 func (x *ProcessTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[55]
+	mi := &file_plugin_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4491,7 +4214,7 @@ func (x *ProcessTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcessTaskResponse.ProtoReflect.Descriptor instead.
 func (*ProcessTaskResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{55}
+	return file_plugin_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ProcessTaskResponse) GetSuccess() bool {
@@ -4517,7 +4240,7 @@ type TaskTypesResponse struct {
 
 func (x *TaskTypesResponse) Reset() {
 	*x = TaskTypesResponse{}
-	mi := &file_plugin_proto_msgTypes[56]
+	mi := &file_plugin_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4529,7 +4252,7 @@ func (x *TaskTypesResponse) String() string {
 func (*TaskTypesResponse) ProtoMessage() {}
 
 func (x *TaskTypesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[56]
+	mi := &file_plugin_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4542,7 +4265,7 @@ func (x *TaskTypesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskTypesResponse.ProtoReflect.Descriptor instead.
 func (*TaskTypesResponse) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{56}
+	return file_plugin_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *TaskTypesResponse) GetTypes() []string {
@@ -4562,7 +4285,7 @@ type ConfigFieldOptionProto struct {
 
 func (x *ConfigFieldOptionProto) Reset() {
 	*x = ConfigFieldOptionProto{}
-	mi := &file_plugin_proto_msgTypes[57]
+	mi := &file_plugin_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4574,7 +4297,7 @@ func (x *ConfigFieldOptionProto) String() string {
 func (*ConfigFieldOptionProto) ProtoMessage() {}
 
 func (x *ConfigFieldOptionProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[57]
+	mi := &file_plugin_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4587,7 +4310,7 @@ func (x *ConfigFieldOptionProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigFieldOptionProto.ProtoReflect.Descriptor instead.
 func (*ConfigFieldOptionProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{57}
+	return file_plugin_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ConfigFieldOptionProto) GetValue() string {
@@ -4617,7 +4340,7 @@ type AccountPlanProto struct {
 
 func (x *AccountPlanProto) Reset() {
 	*x = AccountPlanProto{}
-	mi := &file_plugin_proto_msgTypes[58]
+	mi := &file_plugin_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4629,7 +4352,7 @@ func (x *AccountPlanProto) String() string {
 func (*AccountPlanProto) ProtoMessage() {}
 
 func (x *AccountPlanProto) ProtoReflect() protoreflect.Message {
-	mi := &file_plugin_proto_msgTypes[58]
+	mi := &file_plugin_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4642,7 +4365,7 @@ func (x *AccountPlanProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountPlanProto.ProtoReflect.Descriptor instead.
 func (*AccountPlanProto) Descriptor() ([]byte, []int) {
-	return file_plugin_proto_rawDescGZIP(), []int{58}
+	return file_plugin_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *AccountPlanProto) GetKey() string {
@@ -4715,7 +4438,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"N\n" +
 	"\x10DispatchDSLProto\x12:\n" +
-	"\x05rules\x18\x01 \x03(\v2$.airgate.plugin.v1.DispatchRuleProtoR\x05rules\"\x9e\x03\n" +
+	"\x05rules\x18\x01 \x03(\v2$.airgate.plugin.v1.DispatchRuleProtoR\x05rules\"\xe6\x02\n" +
 	"\x11DispatchRuleProto\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x128\n" +
 	"\x04when\x18\x02 \x01(\v2$.airgate.plugin.v1.DispatchWhenProtoR\x04when\x12;\n" +
@@ -4725,8 +4448,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\x04gate\x18\x06 \x01(\v2$.airgate.plugin.v1.DispatchGateProtoR\x04gate\x12I\n" +
 	"\n" +
 	"candidates\x18\a \x03(\v2).airgate.plugin.v1.DispatchCandidateProtoR\n" +
-	"candidates\x126\n" +
-	"\x17context_window_fallback\x18\b \x01(\tR\x15contextWindowFallback\"\xce\x01\n" +
+	"candidates\"\xce\x01\n" +
 	"\x11DispatchWhenProto\x12\x18\n" +
 	"\amethods\x18\x01 \x03(\tR\amethods\x12\x14\n" +
 	"\x05paths\x18\x02 \x03(\tR\x05paths\x12#\n" +
@@ -4803,27 +4525,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\bplatform\x18\x03 \x01(\tR\bplatform\x12\x12\n" +
 	"\x04type\x18\x04 \x01(\tR\x04type\x12)\n" +
 	"\x10credentials_json\x18\x05 \x01(\fR\x0fcredentialsJson\x12\x1b\n" +
-	"\tproxy_url\x18\x06 \x01(\tR\bproxyUrl\"\xab\x03\n" +
-	"\x0eForwardRequest\x12\x12\n" +
-	"\x04body\x18\x01 \x01(\fR\x04body\x12H\n" +
-	"\aheaders\x18\x02 \x03(\v2..airgate.plugin.v1.ForwardRequest.HeadersEntryR\aheaders\x12\x14\n" +
-	"\x05model\x18\x03 \x01(\tR\x05model\x12\x16\n" +
-	"\x06stream\x18\x04 \x01(\bR\x06stream\x129\n" +
-	"\aaccount\x18\x05 \x01(\v2\x1f.airgate.plugin.v1.AccountProtoR\aaccount\x12I\n" +
-	"\rdispatch_plan\x18\x06 \x01(\v2$.airgate.plugin.v1.DispatchPlanProtoR\fdispatchPlan\x12*\n" +
-	"\x11trace_final_error\x18\a \x01(\bR\x0ftraceFinalError\x1a[\n" +
-	"\fHeadersEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x125\n" +
-	"\x05value\x18\x02 \x01(\v2\x1f.airgate.plugin.v1.HeaderValuesR\x05value:\x028\x01\"\x9a\x02\n" +
-	"\x11DispatchPlanProto\x12!\n" +
-	"\fclient_model\x18\x01 \x01(\tR\vclientModel\x12)\n" +
-	"\x10scheduling_model\x18\x02 \x01(\tR\x0fschedulingModel\x12\x1d\n" +
-	"\n" +
-	"wire_model\x18\x03 \x01(\tR\twireModel\x12\x17\n" +
-	"\arule_id\x18\x04 \x01(\tR\x06ruleId\x12\x1c\n" +
-	"\toperation\x18\x05 \x01(\tR\toperation\x12'\n" +
-	"\x0ftimeout_profile\x18\x06 \x01(\tR\x0etimeoutProfile\x128\n" +
-	"\x04gate\x18\a \x01(\v2$.airgate.plugin.v1.DispatchGateProtoR\x04gate\"\xf0\x01\n" +
+	"\tproxy_url\x18\x06 \x01(\tR\bproxyUrl\"\xf0\x01\n" +
 	"\x10UpstreamResponse\x12\x1f\n" +
 	"\vstatus_code\x18\x01 \x01(\x05R\n" +
 	"statusCode\x12J\n" +
@@ -4864,7 +4566,7 @@ const file_plugin_proto_rawDesc = "" +
 	"ws_dial_ms\x18\x18 \x01(\x03R\bwsDialMs\x1a;\n" +
 	"\rMetadataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xaa\x05\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf6\x04\n" +
 	"\x0eForwardOutcome\x122\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1e.airgate.plugin.v1.OutcomeKindR\x04kind\x12?\n" +
 	"\bupstream\x18\x02 \x01(\v2#.airgate.plugin.v1.UpstreamResponseR\bupstream\x12.\n" +
@@ -4877,8 +4579,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\x0efailover_scope\x18\b \x01(\tR\rfailoverScope\x12]\n" +
 	"\x16final_error_diagnostic\x18\t \x01(\v2'.airgate.plugin.v1.FinalErrorDiagnosticR\x14finalErrorDiagnostic\x12'\n" +
 	"\x0fsafety_rejected\x18\n" +
-	" \x01(\bR\x0esafetyRejected\x122\n" +
-	"\x15model_fallback_reason\x18\v \x01(\tR\x13modelFallbackReason\x1aE\n" +
+	" \x01(\bR\x0esafetyRejected\x1aE\n" +
 	"\x17UpdatedCredentialsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf8\x02\n" +
@@ -4896,17 +4597,7 @@ const file_plugin_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\v2\x1f.airgate.plugin.v1.HeaderValuesR\x05value:\x028\x01\"\xa1\x01\n" +
 	"\x14FinalErrorDiagnostic\x12Y\n" +
 	"\x11outbound_requests\x18\x01 \x03(\v2,.airgate.plugin.v1.OutboundRequestDiagnosticR\x10outboundRequests\x12.\n" +
-	"\x13upstream_error_body\x18\x02 \x01(\fR\x11upstreamErrorBody\"\xc4\x02\n" +
-	"\fForwardChunk\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\x12\x12\n" +
-	"\x04done\x18\x02 \x01(\bR\x04done\x12F\n" +
-	"\rfinal_outcome\x18\x03 \x01(\v2!.airgate.plugin.v1.ForwardOutcomeR\ffinalOutcome\x12\x1f\n" +
-	"\vstatus_code\x18\x04 \x01(\x05R\n" +
-	"statusCode\x12F\n" +
-	"\aheaders\x18\x05 \x03(\v2,.airgate.plugin.v1.ForwardChunk.HeadersEntryR\aheaders\x1a[\n" +
-	"\fHeadersEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x125\n" +
-	"\x05value\x18\x02 \x01(\v2\x1f.airgate.plugin.v1.HeaderValuesR\x05value:\x028\x01\"\xae\x01\n" +
+	"\x13upstream_error_body\x18\x02 \x01(\fR\x11upstreamErrorBody\"\xae\x01\n" +
 	"\x12CredentialsRequest\x12X\n" +
 	"\vcredentials\x18\x01 \x03(\v26.airgate.plugin.v1.CredentialsRequest.CredentialsEntryR\vcredentials\x1a>\n" +
 	"\x10CredentialsEntry\x12\x10\n" +
@@ -5201,12 +4892,10 @@ const file_plugin_proto_rawDesc = "" +
 	"\fGetWebAssets\x12\x18.airgate.plugin.v1.Empty\x1a$.airgate.plugin.v1.WebAssetsResponse\x12N\n" +
 	"\tGetSchema\x12\x18.airgate.plugin.v1.Empty\x1a'.airgate.plugin.v1.PluginSchemaResponse\x12A\n" +
 	"\vHealthCheck\x12\x18.airgate.plugin.v1.Empty\x1a\x18.airgate.plugin.v1.Empty\x12P\n" +
-	"\rHandleRequest\x12\x1e.airgate.plugin.v1.HttpRequest\x1a\x1f.airgate.plugin.v1.HttpResponse2\xff\x03\n" +
+	"\rHandleRequest\x12\x1e.airgate.plugin.v1.HttpRequest\x1a\x1f.airgate.plugin.v1.HttpResponse2\xd7\x02\n" +
 	"\x0eGatewayService\x12J\n" +
 	"\vGetPlatform\x12\x18.airgate.plugin.v1.Empty\x1a!.airgate.plugin.v1.StringResponse\x12H\n" +
-	"\tGetRoutes\x12\x18.airgate.plugin.v1.Empty\x1a!.airgate.plugin.v1.RoutesResponse\x12O\n" +
-	"\aForward\x12!.airgate.plugin.v1.ForwardRequest\x1a!.airgate.plugin.v1.ForwardOutcome\x12U\n" +
-	"\rForwardStream\x12!.airgate.plugin.v1.ForwardRequest\x1a\x1f.airgate.plugin.v1.ForwardChunk0\x01\x12R\n" +
+	"\tGetRoutes\x12\x18.airgate.plugin.v1.Empty\x1a!.airgate.plugin.v1.RoutesResponse\x12R\n" +
 	"\x0fValidateAccount\x12%.airgate.plugin.v1.CredentialsRequest\x1a\x18.airgate.plugin.v1.Empty\x12[\n" +
 	"\x0fHandleWebSocket\x12!.airgate.plugin.v1.WebSocketFrame\x1a!.airgate.plugin.v1.WebSocketFrame(\x010\x012\xe8\x04\n" +
 	"\x10ExtensionService\x12=\n" +
@@ -5240,7 +4929,7 @@ func file_plugin_proto_rawDescGZIP() []byte {
 }
 
 var file_plugin_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 91)
+var file_plugin_proto_msgTypes = make([]protoimpl.MessageInfo, 86)
 var file_plugin_proto_goTypes = []any{
 	(OutcomeKind)(0),                   // 0: airgate.plugin.v1.OutcomeKind
 	(WebSocketFrame_FrameType)(0),      // 1: airgate.plugin.v1.WebSocketFrame.FrameType
@@ -5264,229 +4953,212 @@ var file_plugin_proto_goTypes = []any{
 	(*RouteDefinitionProto)(nil),       // 19: airgate.plugin.v1.RouteDefinitionProto
 	(*RoutesResponse)(nil),             // 20: airgate.plugin.v1.RoutesResponse
 	(*AccountProto)(nil),               // 21: airgate.plugin.v1.AccountProto
-	(*ForwardRequest)(nil),             // 22: airgate.plugin.v1.ForwardRequest
-	(*DispatchPlanProto)(nil),          // 23: airgate.plugin.v1.DispatchPlanProto
-	(*UpstreamResponse)(nil),           // 24: airgate.plugin.v1.UpstreamResponse
-	(*Usage)(nil),                      // 25: airgate.plugin.v1.Usage
-	(*ForwardOutcome)(nil),             // 26: airgate.plugin.v1.ForwardOutcome
-	(*OutboundRequestDiagnostic)(nil),  // 27: airgate.plugin.v1.OutboundRequestDiagnostic
-	(*FinalErrorDiagnostic)(nil),       // 28: airgate.plugin.v1.FinalErrorDiagnostic
-	(*ForwardChunk)(nil),               // 29: airgate.plugin.v1.ForwardChunk
-	(*CredentialsRequest)(nil),         // 30: airgate.plugin.v1.CredentialsRequest
-	(*HttpRequest)(nil),                // 31: airgate.plugin.v1.HttpRequest
-	(*HttpResponse)(nil),               // 32: airgate.plugin.v1.HttpResponse
-	(*HttpResponseChunk)(nil),          // 33: airgate.plugin.v1.HttpResponseChunk
-	(*BackgroundTaskProto)(nil),        // 34: airgate.plugin.v1.BackgroundTaskProto
-	(*BackgroundTasksResponse)(nil),    // 35: airgate.plugin.v1.BackgroundTasksResponse
-	(*RunBackgroundTaskRequest)(nil),   // 36: airgate.plugin.v1.RunBackgroundTaskRequest
-	(*WebSocketFrame)(nil),             // 37: airgate.plugin.v1.WebSocketFrame
-	(*WebSocketConnectInfo)(nil),       // 38: airgate.plugin.v1.WebSocketConnectInfo
-	(*WebAssetFile)(nil),               // 39: airgate.plugin.v1.WebAssetFile
-	(*WebAssetsResponse)(nil),          // 40: airgate.plugin.v1.WebAssetsResponse
-	(*PayloadSchemaProto)(nil),         // 41: airgate.plugin.v1.PayloadSchemaProto
-	(*RouteSchemaProto)(nil),           // 42: airgate.plugin.v1.RouteSchemaProto
-	(*TaskSchemaProto)(nil),            // 43: airgate.plugin.v1.TaskSchemaProto
-	(*EventSchemaProto)(nil),           // 44: airgate.plugin.v1.EventSchemaProto
-	(*InvokeSchemaProto)(nil),          // 45: airgate.plugin.v1.InvokeSchemaProto
-	(*PluginSchemaResponse)(nil),       // 46: airgate.plugin.v1.PluginSchemaResponse
-	(*MiddlewareRequest)(nil),          // 47: airgate.plugin.v1.MiddlewareRequest
-	(*MiddlewareEvent)(nil),            // 48: airgate.plugin.v1.MiddlewareEvent
-	(*MiddlewareDecision)(nil),         // 49: airgate.plugin.v1.MiddlewareDecision
-	(*EventSubscriptionProto)(nil),     // 50: airgate.plugin.v1.EventSubscriptionProto
-	(*EventSubscriptionsResponse)(nil), // 51: airgate.plugin.v1.EventSubscriptionsResponse
-	(*PluginEvent)(nil),                // 52: airgate.plugin.v1.PluginEvent
-	(*EventHandleResponse)(nil),        // 53: airgate.plugin.v1.EventHandleResponse
-	(*HostInvokeRequest)(nil),          // 54: airgate.plugin.v1.HostInvokeRequest
-	(*HostInvokeResponse)(nil),         // 55: airgate.plugin.v1.HostInvokeResponse
-	(*HostStreamFrame)(nil),            // 56: airgate.plugin.v1.HostStreamFrame
-	(*ProcessTaskRequest)(nil),         // 57: airgate.plugin.v1.ProcessTaskRequest
-	(*ProcessTaskResponse)(nil),        // 58: airgate.plugin.v1.ProcessTaskResponse
-	(*TaskTypesResponse)(nil),          // 59: airgate.plugin.v1.TaskTypesResponse
-	(*ConfigFieldOptionProto)(nil),     // 60: airgate.plugin.v1.ConfigFieldOptionProto
-	(*AccountPlanProto)(nil),           // 61: airgate.plugin.v1.AccountPlanProto
-	nil,                                // 62: airgate.plugin.v1.PluginInfoResponse.MetadataEntry
-	nil,                                // 63: airgate.plugin.v1.InitRequest.ConfigEntry
-	nil,                                // 64: airgate.plugin.v1.RouteDefinitionProto.MetadataEntry
-	nil,                                // 65: airgate.plugin.v1.ForwardRequest.HeadersEntry
-	nil,                                // 66: airgate.plugin.v1.UpstreamResponse.HeadersEntry
-	nil,                                // 67: airgate.plugin.v1.Usage.MetadataEntry
-	nil,                                // 68: airgate.plugin.v1.ForwardOutcome.UpdatedCredentialsEntry
-	nil,                                // 69: airgate.plugin.v1.OutboundRequestDiagnostic.HeadersEntry
-	nil,                                // 70: airgate.plugin.v1.ForwardChunk.HeadersEntry
-	nil,                                // 71: airgate.plugin.v1.CredentialsRequest.CredentialsEntry
-	nil,                                // 72: airgate.plugin.v1.HttpRequest.HeadersEntry
-	nil,                                // 73: airgate.plugin.v1.HttpResponse.HeadersEntry
-	nil,                                // 74: airgate.plugin.v1.HttpResponseChunk.HeadersEntry
-	nil,                                // 75: airgate.plugin.v1.WebSocketConnectInfo.HeadersEntry
-	nil,                                // 76: airgate.plugin.v1.PayloadSchemaProto.MetadataEntry
-	nil,                                // 77: airgate.plugin.v1.RouteSchemaProto.MetadataEntry
-	nil,                                // 78: airgate.plugin.v1.TaskSchemaProto.MetadataEntry
-	nil,                                // 79: airgate.plugin.v1.EventSchemaProto.MetadataEntry
-	nil,                                // 80: airgate.plugin.v1.InvokeSchemaProto.MetadataEntry
-	nil,                                // 81: airgate.plugin.v1.PluginSchemaResponse.MetadataEntry
-	nil,                                // 82: airgate.plugin.v1.MiddlewareRequest.MetadataEntry
-	nil,                                // 83: airgate.plugin.v1.MiddlewareRequest.RequestHeadersEntry
-	nil,                                // 84: airgate.plugin.v1.MiddlewareEvent.MetadataEntry
-	nil,                                // 85: airgate.plugin.v1.MiddlewareEvent.ResponseHeadersEntry
-	nil,                                // 86: airgate.plugin.v1.MiddlewareDecision.SetHeadersEntry
-	nil,                                // 87: airgate.plugin.v1.MiddlewareDecision.MetadataEntry
-	nil,                                // 88: airgate.plugin.v1.EventSubscriptionProto.FilterEntry
-	nil,                                // 89: airgate.plugin.v1.EventSubscriptionProto.MetadataEntry
-	nil,                                // 90: airgate.plugin.v1.PluginEvent.MetadataEntry
-	nil,                                // 91: airgate.plugin.v1.HostInvokeRequest.MetadataEntry
-	nil,                                // 92: airgate.plugin.v1.HostInvokeResponse.MetadataEntry
-	nil,                                // 93: airgate.plugin.v1.HostStreamFrame.MetadataEntry
+	(*UpstreamResponse)(nil),           // 22: airgate.plugin.v1.UpstreamResponse
+	(*Usage)(nil),                      // 23: airgate.plugin.v1.Usage
+	(*ForwardOutcome)(nil),             // 24: airgate.plugin.v1.ForwardOutcome
+	(*OutboundRequestDiagnostic)(nil),  // 25: airgate.plugin.v1.OutboundRequestDiagnostic
+	(*FinalErrorDiagnostic)(nil),       // 26: airgate.plugin.v1.FinalErrorDiagnostic
+	(*CredentialsRequest)(nil),         // 27: airgate.plugin.v1.CredentialsRequest
+	(*HttpRequest)(nil),                // 28: airgate.plugin.v1.HttpRequest
+	(*HttpResponse)(nil),               // 29: airgate.plugin.v1.HttpResponse
+	(*HttpResponseChunk)(nil),          // 30: airgate.plugin.v1.HttpResponseChunk
+	(*BackgroundTaskProto)(nil),        // 31: airgate.plugin.v1.BackgroundTaskProto
+	(*BackgroundTasksResponse)(nil),    // 32: airgate.plugin.v1.BackgroundTasksResponse
+	(*RunBackgroundTaskRequest)(nil),   // 33: airgate.plugin.v1.RunBackgroundTaskRequest
+	(*WebSocketFrame)(nil),             // 34: airgate.plugin.v1.WebSocketFrame
+	(*WebSocketConnectInfo)(nil),       // 35: airgate.plugin.v1.WebSocketConnectInfo
+	(*WebAssetFile)(nil),               // 36: airgate.plugin.v1.WebAssetFile
+	(*WebAssetsResponse)(nil),          // 37: airgate.plugin.v1.WebAssetsResponse
+	(*PayloadSchemaProto)(nil),         // 38: airgate.plugin.v1.PayloadSchemaProto
+	(*RouteSchemaProto)(nil),           // 39: airgate.plugin.v1.RouteSchemaProto
+	(*TaskSchemaProto)(nil),            // 40: airgate.plugin.v1.TaskSchemaProto
+	(*EventSchemaProto)(nil),           // 41: airgate.plugin.v1.EventSchemaProto
+	(*InvokeSchemaProto)(nil),          // 42: airgate.plugin.v1.InvokeSchemaProto
+	(*PluginSchemaResponse)(nil),       // 43: airgate.plugin.v1.PluginSchemaResponse
+	(*MiddlewareRequest)(nil),          // 44: airgate.plugin.v1.MiddlewareRequest
+	(*MiddlewareEvent)(nil),            // 45: airgate.plugin.v1.MiddlewareEvent
+	(*MiddlewareDecision)(nil),         // 46: airgate.plugin.v1.MiddlewareDecision
+	(*EventSubscriptionProto)(nil),     // 47: airgate.plugin.v1.EventSubscriptionProto
+	(*EventSubscriptionsResponse)(nil), // 48: airgate.plugin.v1.EventSubscriptionsResponse
+	(*PluginEvent)(nil),                // 49: airgate.plugin.v1.PluginEvent
+	(*EventHandleResponse)(nil),        // 50: airgate.plugin.v1.EventHandleResponse
+	(*HostInvokeRequest)(nil),          // 51: airgate.plugin.v1.HostInvokeRequest
+	(*HostInvokeResponse)(nil),         // 52: airgate.plugin.v1.HostInvokeResponse
+	(*HostStreamFrame)(nil),            // 53: airgate.plugin.v1.HostStreamFrame
+	(*ProcessTaskRequest)(nil),         // 54: airgate.plugin.v1.ProcessTaskRequest
+	(*ProcessTaskResponse)(nil),        // 55: airgate.plugin.v1.ProcessTaskResponse
+	(*TaskTypesResponse)(nil),          // 56: airgate.plugin.v1.TaskTypesResponse
+	(*ConfigFieldOptionProto)(nil),     // 57: airgate.plugin.v1.ConfigFieldOptionProto
+	(*AccountPlanProto)(nil),           // 58: airgate.plugin.v1.AccountPlanProto
+	nil,                                // 59: airgate.plugin.v1.PluginInfoResponse.MetadataEntry
+	nil,                                // 60: airgate.plugin.v1.InitRequest.ConfigEntry
+	nil,                                // 61: airgate.plugin.v1.RouteDefinitionProto.MetadataEntry
+	nil,                                // 62: airgate.plugin.v1.UpstreamResponse.HeadersEntry
+	nil,                                // 63: airgate.plugin.v1.Usage.MetadataEntry
+	nil,                                // 64: airgate.plugin.v1.ForwardOutcome.UpdatedCredentialsEntry
+	nil,                                // 65: airgate.plugin.v1.OutboundRequestDiagnostic.HeadersEntry
+	nil,                                // 66: airgate.plugin.v1.CredentialsRequest.CredentialsEntry
+	nil,                                // 67: airgate.plugin.v1.HttpRequest.HeadersEntry
+	nil,                                // 68: airgate.plugin.v1.HttpResponse.HeadersEntry
+	nil,                                // 69: airgate.plugin.v1.HttpResponseChunk.HeadersEntry
+	nil,                                // 70: airgate.plugin.v1.WebSocketConnectInfo.HeadersEntry
+	nil,                                // 71: airgate.plugin.v1.PayloadSchemaProto.MetadataEntry
+	nil,                                // 72: airgate.plugin.v1.RouteSchemaProto.MetadataEntry
+	nil,                                // 73: airgate.plugin.v1.TaskSchemaProto.MetadataEntry
+	nil,                                // 74: airgate.plugin.v1.EventSchemaProto.MetadataEntry
+	nil,                                // 75: airgate.plugin.v1.InvokeSchemaProto.MetadataEntry
+	nil,                                // 76: airgate.plugin.v1.PluginSchemaResponse.MetadataEntry
+	nil,                                // 77: airgate.plugin.v1.MiddlewareRequest.MetadataEntry
+	nil,                                // 78: airgate.plugin.v1.MiddlewareRequest.RequestHeadersEntry
+	nil,                                // 79: airgate.plugin.v1.MiddlewareEvent.MetadataEntry
+	nil,                                // 80: airgate.plugin.v1.MiddlewareEvent.ResponseHeadersEntry
+	nil,                                // 81: airgate.plugin.v1.MiddlewareDecision.SetHeadersEntry
+	nil,                                // 82: airgate.plugin.v1.MiddlewareDecision.MetadataEntry
+	nil,                                // 83: airgate.plugin.v1.EventSubscriptionProto.FilterEntry
+	nil,                                // 84: airgate.plugin.v1.EventSubscriptionProto.MetadataEntry
+	nil,                                // 85: airgate.plugin.v1.PluginEvent.MetadataEntry
+	nil,                                // 86: airgate.plugin.v1.HostInvokeRequest.MetadataEntry
+	nil,                                // 87: airgate.plugin.v1.HostInvokeResponse.MetadataEntry
+	nil,                                // 88: airgate.plugin.v1.HostStreamFrame.MetadataEntry
 }
 var file_plugin_proto_depIdxs = []int32{
 	14,  // 0: airgate.plugin.v1.PluginInfoResponse.account_types:type_name -> airgate.plugin.v1.AccountTypeProto
 	16,  // 1: airgate.plugin.v1.PluginInfoResponse.frontend_pages:type_name -> airgate.plugin.v1.FrontendPageProto
 	17,  // 2: airgate.plugin.v1.PluginInfoResponse.frontend_widgets:type_name -> airgate.plugin.v1.FrontendWidgetProto
 	13,  // 3: airgate.plugin.v1.PluginInfoResponse.config_schema:type_name -> airgate.plugin.v1.ConfigFieldProto
-	62,  // 4: airgate.plugin.v1.PluginInfoResponse.metadata:type_name -> airgate.plugin.v1.PluginInfoResponse.MetadataEntry
+	59,  // 4: airgate.plugin.v1.PluginInfoResponse.metadata:type_name -> airgate.plugin.v1.PluginInfoResponse.MetadataEntry
 	7,   // 5: airgate.plugin.v1.PluginInfoResponse.dispatch_dsl:type_name -> airgate.plugin.v1.DispatchDSLProto
-	61,  // 6: airgate.plugin.v1.PluginInfoResponse.account_plans:type_name -> airgate.plugin.v1.AccountPlanProto
+	58,  // 6: airgate.plugin.v1.PluginInfoResponse.account_plans:type_name -> airgate.plugin.v1.AccountPlanProto
 	8,   // 7: airgate.plugin.v1.DispatchDSLProto.rules:type_name -> airgate.plugin.v1.DispatchRuleProto
 	9,   // 8: airgate.plugin.v1.DispatchRuleProto.when:type_name -> airgate.plugin.v1.DispatchWhenProto
 	10,  // 9: airgate.plugin.v1.DispatchRuleProto.model:type_name -> airgate.plugin.v1.DispatchModelProto
 	11,  // 10: airgate.plugin.v1.DispatchRuleProto.gate:type_name -> airgate.plugin.v1.DispatchGateProto
 	12,  // 11: airgate.plugin.v1.DispatchRuleProto.candidates:type_name -> airgate.plugin.v1.DispatchCandidateProto
-	60,  // 12: airgate.plugin.v1.ConfigFieldProto.options:type_name -> airgate.plugin.v1.ConfigFieldOptionProto
+	57,  // 12: airgate.plugin.v1.ConfigFieldProto.options:type_name -> airgate.plugin.v1.ConfigFieldOptionProto
 	15,  // 13: airgate.plugin.v1.AccountTypeProto.fields:type_name -> airgate.plugin.v1.CredentialFieldProto
-	63,  // 14: airgate.plugin.v1.InitRequest.config:type_name -> airgate.plugin.v1.InitRequest.ConfigEntry
-	64,  // 15: airgate.plugin.v1.RouteDefinitionProto.metadata:type_name -> airgate.plugin.v1.RouteDefinitionProto.MetadataEntry
+	60,  // 14: airgate.plugin.v1.InitRequest.config:type_name -> airgate.plugin.v1.InitRequest.ConfigEntry
+	61,  // 15: airgate.plugin.v1.RouteDefinitionProto.metadata:type_name -> airgate.plugin.v1.RouteDefinitionProto.MetadataEntry
 	19,  // 16: airgate.plugin.v1.RoutesResponse.routes:type_name -> airgate.plugin.v1.RouteDefinitionProto
-	65,  // 17: airgate.plugin.v1.ForwardRequest.headers:type_name -> airgate.plugin.v1.ForwardRequest.HeadersEntry
-	21,  // 18: airgate.plugin.v1.ForwardRequest.account:type_name -> airgate.plugin.v1.AccountProto
-	23,  // 19: airgate.plugin.v1.ForwardRequest.dispatch_plan:type_name -> airgate.plugin.v1.DispatchPlanProto
-	11,  // 20: airgate.plugin.v1.DispatchPlanProto.gate:type_name -> airgate.plugin.v1.DispatchGateProto
-	66,  // 21: airgate.plugin.v1.UpstreamResponse.headers:type_name -> airgate.plugin.v1.UpstreamResponse.HeadersEntry
-	67,  // 22: airgate.plugin.v1.Usage.metadata:type_name -> airgate.plugin.v1.Usage.MetadataEntry
-	0,   // 23: airgate.plugin.v1.ForwardOutcome.kind:type_name -> airgate.plugin.v1.OutcomeKind
-	24,  // 24: airgate.plugin.v1.ForwardOutcome.upstream:type_name -> airgate.plugin.v1.UpstreamResponse
-	25,  // 25: airgate.plugin.v1.ForwardOutcome.usage:type_name -> airgate.plugin.v1.Usage
-	68,  // 26: airgate.plugin.v1.ForwardOutcome.updated_credentials:type_name -> airgate.plugin.v1.ForwardOutcome.UpdatedCredentialsEntry
-	28,  // 27: airgate.plugin.v1.ForwardOutcome.final_error_diagnostic:type_name -> airgate.plugin.v1.FinalErrorDiagnostic
-	69,  // 28: airgate.plugin.v1.OutboundRequestDiagnostic.headers:type_name -> airgate.plugin.v1.OutboundRequestDiagnostic.HeadersEntry
-	27,  // 29: airgate.plugin.v1.FinalErrorDiagnostic.outbound_requests:type_name -> airgate.plugin.v1.OutboundRequestDiagnostic
-	26,  // 30: airgate.plugin.v1.ForwardChunk.final_outcome:type_name -> airgate.plugin.v1.ForwardOutcome
-	70,  // 31: airgate.plugin.v1.ForwardChunk.headers:type_name -> airgate.plugin.v1.ForwardChunk.HeadersEntry
-	71,  // 32: airgate.plugin.v1.CredentialsRequest.credentials:type_name -> airgate.plugin.v1.CredentialsRequest.CredentialsEntry
-	72,  // 33: airgate.plugin.v1.HttpRequest.headers:type_name -> airgate.plugin.v1.HttpRequest.HeadersEntry
-	73,  // 34: airgate.plugin.v1.HttpResponse.headers:type_name -> airgate.plugin.v1.HttpResponse.HeadersEntry
-	74,  // 35: airgate.plugin.v1.HttpResponseChunk.headers:type_name -> airgate.plugin.v1.HttpResponseChunk.HeadersEntry
-	34,  // 36: airgate.plugin.v1.BackgroundTasksResponse.tasks:type_name -> airgate.plugin.v1.BackgroundTaskProto
-	1,   // 37: airgate.plugin.v1.WebSocketFrame.type:type_name -> airgate.plugin.v1.WebSocketFrame.FrameType
-	38,  // 38: airgate.plugin.v1.WebSocketFrame.connect_info:type_name -> airgate.plugin.v1.WebSocketConnectInfo
-	26,  // 39: airgate.plugin.v1.WebSocketFrame.outcome:type_name -> airgate.plugin.v1.ForwardOutcome
-	75,  // 40: airgate.plugin.v1.WebSocketConnectInfo.headers:type_name -> airgate.plugin.v1.WebSocketConnectInfo.HeadersEntry
-	21,  // 41: airgate.plugin.v1.WebSocketConnectInfo.account:type_name -> airgate.plugin.v1.AccountProto
-	39,  // 42: airgate.plugin.v1.WebAssetsResponse.files:type_name -> airgate.plugin.v1.WebAssetFile
-	76,  // 43: airgate.plugin.v1.PayloadSchemaProto.metadata:type_name -> airgate.plugin.v1.PayloadSchemaProto.MetadataEntry
-	41,  // 44: airgate.plugin.v1.RouteSchemaProto.request:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	41,  // 45: airgate.plugin.v1.RouteSchemaProto.response:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	77,  // 46: airgate.plugin.v1.RouteSchemaProto.metadata:type_name -> airgate.plugin.v1.RouteSchemaProto.MetadataEntry
-	41,  // 47: airgate.plugin.v1.TaskSchemaProto.input:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	41,  // 48: airgate.plugin.v1.TaskSchemaProto.output:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	78,  // 49: airgate.plugin.v1.TaskSchemaProto.metadata:type_name -> airgate.plugin.v1.TaskSchemaProto.MetadataEntry
-	41,  // 50: airgate.plugin.v1.EventSchemaProto.payload:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	79,  // 51: airgate.plugin.v1.EventSchemaProto.metadata:type_name -> airgate.plugin.v1.EventSchemaProto.MetadataEntry
-	41,  // 52: airgate.plugin.v1.InvokeSchemaProto.request:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	41,  // 53: airgate.plugin.v1.InvokeSchemaProto.response:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	80,  // 54: airgate.plugin.v1.InvokeSchemaProto.metadata:type_name -> airgate.plugin.v1.InvokeSchemaProto.MetadataEntry
-	41,  // 55: airgate.plugin.v1.InvokeSchemaProto.client_frame:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	41,  // 56: airgate.plugin.v1.InvokeSchemaProto.server_frame:type_name -> airgate.plugin.v1.PayloadSchemaProto
-	42,  // 57: airgate.plugin.v1.PluginSchemaResponse.routes:type_name -> airgate.plugin.v1.RouteSchemaProto
-	43,  // 58: airgate.plugin.v1.PluginSchemaResponse.tasks:type_name -> airgate.plugin.v1.TaskSchemaProto
-	44,  // 59: airgate.plugin.v1.PluginSchemaResponse.events:type_name -> airgate.plugin.v1.EventSchemaProto
-	45,  // 60: airgate.plugin.v1.PluginSchemaResponse.invokes:type_name -> airgate.plugin.v1.InvokeSchemaProto
-	81,  // 61: airgate.plugin.v1.PluginSchemaResponse.metadata:type_name -> airgate.plugin.v1.PluginSchemaResponse.MetadataEntry
-	82,  // 62: airgate.plugin.v1.MiddlewareRequest.metadata:type_name -> airgate.plugin.v1.MiddlewareRequest.MetadataEntry
-	83,  // 63: airgate.plugin.v1.MiddlewareRequest.request_headers:type_name -> airgate.plugin.v1.MiddlewareRequest.RequestHeadersEntry
-	84,  // 64: airgate.plugin.v1.MiddlewareEvent.metadata:type_name -> airgate.plugin.v1.MiddlewareEvent.MetadataEntry
-	25,  // 65: airgate.plugin.v1.MiddlewareEvent.usage:type_name -> airgate.plugin.v1.Usage
-	85,  // 66: airgate.plugin.v1.MiddlewareEvent.response_headers:type_name -> airgate.plugin.v1.MiddlewareEvent.ResponseHeadersEntry
-	2,   // 67: airgate.plugin.v1.MiddlewareDecision.action:type_name -> airgate.plugin.v1.MiddlewareDecision.Action
-	86,  // 68: airgate.plugin.v1.MiddlewareDecision.set_headers:type_name -> airgate.plugin.v1.MiddlewareDecision.SetHeadersEntry
-	87,  // 69: airgate.plugin.v1.MiddlewareDecision.metadata:type_name -> airgate.plugin.v1.MiddlewareDecision.MetadataEntry
-	88,  // 70: airgate.plugin.v1.EventSubscriptionProto.filter:type_name -> airgate.plugin.v1.EventSubscriptionProto.FilterEntry
-	89,  // 71: airgate.plugin.v1.EventSubscriptionProto.metadata:type_name -> airgate.plugin.v1.EventSubscriptionProto.MetadataEntry
-	50,  // 72: airgate.plugin.v1.EventSubscriptionsResponse.subscriptions:type_name -> airgate.plugin.v1.EventSubscriptionProto
-	90,  // 73: airgate.plugin.v1.PluginEvent.metadata:type_name -> airgate.plugin.v1.PluginEvent.MetadataEntry
-	91,  // 74: airgate.plugin.v1.HostInvokeRequest.metadata:type_name -> airgate.plugin.v1.HostInvokeRequest.MetadataEntry
-	92,  // 75: airgate.plugin.v1.HostInvokeResponse.metadata:type_name -> airgate.plugin.v1.HostInvokeResponse.MetadataEntry
-	93,  // 76: airgate.plugin.v1.HostStreamFrame.metadata:type_name -> airgate.plugin.v1.HostStreamFrame.MetadataEntry
-	5,   // 77: airgate.plugin.v1.ForwardRequest.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 78: airgate.plugin.v1.UpstreamResponse.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 79: airgate.plugin.v1.OutboundRequestDiagnostic.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 80: airgate.plugin.v1.ForwardChunk.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 81: airgate.plugin.v1.HttpRequest.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 82: airgate.plugin.v1.HttpResponse.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 83: airgate.plugin.v1.HttpResponseChunk.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 84: airgate.plugin.v1.WebSocketConnectInfo.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 85: airgate.plugin.v1.MiddlewareRequest.RequestHeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 86: airgate.plugin.v1.MiddlewareEvent.ResponseHeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	5,   // 87: airgate.plugin.v1.MiddlewareDecision.SetHeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
-	3,   // 88: airgate.plugin.v1.PluginService.GetInfo:input_type -> airgate.plugin.v1.Empty
-	18,  // 89: airgate.plugin.v1.PluginService.Init:input_type -> airgate.plugin.v1.InitRequest
-	18,  // 90: airgate.plugin.v1.PluginService.UpdateConfig:input_type -> airgate.plugin.v1.InitRequest
-	3,   // 91: airgate.plugin.v1.PluginService.Start:input_type -> airgate.plugin.v1.Empty
-	3,   // 92: airgate.plugin.v1.PluginService.Stop:input_type -> airgate.plugin.v1.Empty
-	3,   // 93: airgate.plugin.v1.PluginService.GetWebAssets:input_type -> airgate.plugin.v1.Empty
-	3,   // 94: airgate.plugin.v1.PluginService.GetSchema:input_type -> airgate.plugin.v1.Empty
-	3,   // 95: airgate.plugin.v1.PluginService.HealthCheck:input_type -> airgate.plugin.v1.Empty
-	31,  // 96: airgate.plugin.v1.PluginService.HandleRequest:input_type -> airgate.plugin.v1.HttpRequest
-	3,   // 97: airgate.plugin.v1.GatewayService.GetPlatform:input_type -> airgate.plugin.v1.Empty
-	3,   // 98: airgate.plugin.v1.GatewayService.GetRoutes:input_type -> airgate.plugin.v1.Empty
-	22,  // 99: airgate.plugin.v1.GatewayService.Forward:input_type -> airgate.plugin.v1.ForwardRequest
-	22,  // 100: airgate.plugin.v1.GatewayService.ForwardStream:input_type -> airgate.plugin.v1.ForwardRequest
-	30,  // 101: airgate.plugin.v1.GatewayService.ValidateAccount:input_type -> airgate.plugin.v1.CredentialsRequest
-	37,  // 102: airgate.plugin.v1.GatewayService.HandleWebSocket:input_type -> airgate.plugin.v1.WebSocketFrame
-	3,   // 103: airgate.plugin.v1.ExtensionService.Migrate:input_type -> airgate.plugin.v1.Empty
-	3,   // 104: airgate.plugin.v1.ExtensionService.GetBackgroundTasks:input_type -> airgate.plugin.v1.Empty
-	36,  // 105: airgate.plugin.v1.ExtensionService.RunBackgroundTask:input_type -> airgate.plugin.v1.RunBackgroundTaskRequest
-	31,  // 106: airgate.plugin.v1.ExtensionService.HandleRequest:input_type -> airgate.plugin.v1.HttpRequest
-	31,  // 107: airgate.plugin.v1.ExtensionService.HandleStreamRequest:input_type -> airgate.plugin.v1.HttpRequest
-	57,  // 108: airgate.plugin.v1.ExtensionService.ProcessTask:input_type -> airgate.plugin.v1.ProcessTaskRequest
-	3,   // 109: airgate.plugin.v1.ExtensionService.GetTaskTypes:input_type -> airgate.plugin.v1.Empty
-	47,  // 110: airgate.plugin.v1.MiddlewareService.OnForwardBegin:input_type -> airgate.plugin.v1.MiddlewareRequest
-	48,  // 111: airgate.plugin.v1.MiddlewareService.OnForwardEnd:input_type -> airgate.plugin.v1.MiddlewareEvent
-	3,   // 112: airgate.plugin.v1.EventService.GetEventSubscriptions:input_type -> airgate.plugin.v1.Empty
-	52,  // 113: airgate.plugin.v1.EventService.HandleEvent:input_type -> airgate.plugin.v1.PluginEvent
-	54,  // 114: airgate.plugin.v1.CoreInvokeService.Invoke:input_type -> airgate.plugin.v1.HostInvokeRequest
-	56,  // 115: airgate.plugin.v1.CoreInvokeService.InvokeStream:input_type -> airgate.plugin.v1.HostStreamFrame
-	6,   // 116: airgate.plugin.v1.PluginService.GetInfo:output_type -> airgate.plugin.v1.PluginInfoResponse
-	3,   // 117: airgate.plugin.v1.PluginService.Init:output_type -> airgate.plugin.v1.Empty
-	3,   // 118: airgate.plugin.v1.PluginService.UpdateConfig:output_type -> airgate.plugin.v1.Empty
-	3,   // 119: airgate.plugin.v1.PluginService.Start:output_type -> airgate.plugin.v1.Empty
-	3,   // 120: airgate.plugin.v1.PluginService.Stop:output_type -> airgate.plugin.v1.Empty
-	40,  // 121: airgate.plugin.v1.PluginService.GetWebAssets:output_type -> airgate.plugin.v1.WebAssetsResponse
-	46,  // 122: airgate.plugin.v1.PluginService.GetSchema:output_type -> airgate.plugin.v1.PluginSchemaResponse
-	3,   // 123: airgate.plugin.v1.PluginService.HealthCheck:output_type -> airgate.plugin.v1.Empty
-	32,  // 124: airgate.plugin.v1.PluginService.HandleRequest:output_type -> airgate.plugin.v1.HttpResponse
-	4,   // 125: airgate.plugin.v1.GatewayService.GetPlatform:output_type -> airgate.plugin.v1.StringResponse
-	20,  // 126: airgate.plugin.v1.GatewayService.GetRoutes:output_type -> airgate.plugin.v1.RoutesResponse
-	26,  // 127: airgate.plugin.v1.GatewayService.Forward:output_type -> airgate.plugin.v1.ForwardOutcome
-	29,  // 128: airgate.plugin.v1.GatewayService.ForwardStream:output_type -> airgate.plugin.v1.ForwardChunk
-	3,   // 129: airgate.plugin.v1.GatewayService.ValidateAccount:output_type -> airgate.plugin.v1.Empty
-	37,  // 130: airgate.plugin.v1.GatewayService.HandleWebSocket:output_type -> airgate.plugin.v1.WebSocketFrame
-	3,   // 131: airgate.plugin.v1.ExtensionService.Migrate:output_type -> airgate.plugin.v1.Empty
-	35,  // 132: airgate.plugin.v1.ExtensionService.GetBackgroundTasks:output_type -> airgate.plugin.v1.BackgroundTasksResponse
-	3,   // 133: airgate.plugin.v1.ExtensionService.RunBackgroundTask:output_type -> airgate.plugin.v1.Empty
-	32,  // 134: airgate.plugin.v1.ExtensionService.HandleRequest:output_type -> airgate.plugin.v1.HttpResponse
-	33,  // 135: airgate.plugin.v1.ExtensionService.HandleStreamRequest:output_type -> airgate.plugin.v1.HttpResponseChunk
-	58,  // 136: airgate.plugin.v1.ExtensionService.ProcessTask:output_type -> airgate.plugin.v1.ProcessTaskResponse
-	59,  // 137: airgate.plugin.v1.ExtensionService.GetTaskTypes:output_type -> airgate.plugin.v1.TaskTypesResponse
-	49,  // 138: airgate.plugin.v1.MiddlewareService.OnForwardBegin:output_type -> airgate.plugin.v1.MiddlewareDecision
-	3,   // 139: airgate.plugin.v1.MiddlewareService.OnForwardEnd:output_type -> airgate.plugin.v1.Empty
-	51,  // 140: airgate.plugin.v1.EventService.GetEventSubscriptions:output_type -> airgate.plugin.v1.EventSubscriptionsResponse
-	53,  // 141: airgate.plugin.v1.EventService.HandleEvent:output_type -> airgate.plugin.v1.EventHandleResponse
-	55,  // 142: airgate.plugin.v1.CoreInvokeService.Invoke:output_type -> airgate.plugin.v1.HostInvokeResponse
-	56,  // 143: airgate.plugin.v1.CoreInvokeService.InvokeStream:output_type -> airgate.plugin.v1.HostStreamFrame
-	116, // [116:144] is the sub-list for method output_type
-	88,  // [88:116] is the sub-list for method input_type
-	88,  // [88:88] is the sub-list for extension type_name
-	88,  // [88:88] is the sub-list for extension extendee
-	0,   // [0:88] is the sub-list for field type_name
+	62,  // 17: airgate.plugin.v1.UpstreamResponse.headers:type_name -> airgate.plugin.v1.UpstreamResponse.HeadersEntry
+	63,  // 18: airgate.plugin.v1.Usage.metadata:type_name -> airgate.plugin.v1.Usage.MetadataEntry
+	0,   // 19: airgate.plugin.v1.ForwardOutcome.kind:type_name -> airgate.plugin.v1.OutcomeKind
+	22,  // 20: airgate.plugin.v1.ForwardOutcome.upstream:type_name -> airgate.plugin.v1.UpstreamResponse
+	23,  // 21: airgate.plugin.v1.ForwardOutcome.usage:type_name -> airgate.plugin.v1.Usage
+	64,  // 22: airgate.plugin.v1.ForwardOutcome.updated_credentials:type_name -> airgate.plugin.v1.ForwardOutcome.UpdatedCredentialsEntry
+	26,  // 23: airgate.plugin.v1.ForwardOutcome.final_error_diagnostic:type_name -> airgate.plugin.v1.FinalErrorDiagnostic
+	65,  // 24: airgate.plugin.v1.OutboundRequestDiagnostic.headers:type_name -> airgate.plugin.v1.OutboundRequestDiagnostic.HeadersEntry
+	25,  // 25: airgate.plugin.v1.FinalErrorDiagnostic.outbound_requests:type_name -> airgate.plugin.v1.OutboundRequestDiagnostic
+	66,  // 26: airgate.plugin.v1.CredentialsRequest.credentials:type_name -> airgate.plugin.v1.CredentialsRequest.CredentialsEntry
+	67,  // 27: airgate.plugin.v1.HttpRequest.headers:type_name -> airgate.plugin.v1.HttpRequest.HeadersEntry
+	68,  // 28: airgate.plugin.v1.HttpResponse.headers:type_name -> airgate.plugin.v1.HttpResponse.HeadersEntry
+	69,  // 29: airgate.plugin.v1.HttpResponseChunk.headers:type_name -> airgate.plugin.v1.HttpResponseChunk.HeadersEntry
+	31,  // 30: airgate.plugin.v1.BackgroundTasksResponse.tasks:type_name -> airgate.plugin.v1.BackgroundTaskProto
+	1,   // 31: airgate.plugin.v1.WebSocketFrame.type:type_name -> airgate.plugin.v1.WebSocketFrame.FrameType
+	35,  // 32: airgate.plugin.v1.WebSocketFrame.connect_info:type_name -> airgate.plugin.v1.WebSocketConnectInfo
+	24,  // 33: airgate.plugin.v1.WebSocketFrame.outcome:type_name -> airgate.plugin.v1.ForwardOutcome
+	70,  // 34: airgate.plugin.v1.WebSocketConnectInfo.headers:type_name -> airgate.plugin.v1.WebSocketConnectInfo.HeadersEntry
+	21,  // 35: airgate.plugin.v1.WebSocketConnectInfo.account:type_name -> airgate.plugin.v1.AccountProto
+	36,  // 36: airgate.plugin.v1.WebAssetsResponse.files:type_name -> airgate.plugin.v1.WebAssetFile
+	71,  // 37: airgate.plugin.v1.PayloadSchemaProto.metadata:type_name -> airgate.plugin.v1.PayloadSchemaProto.MetadataEntry
+	38,  // 38: airgate.plugin.v1.RouteSchemaProto.request:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	38,  // 39: airgate.plugin.v1.RouteSchemaProto.response:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	72,  // 40: airgate.plugin.v1.RouteSchemaProto.metadata:type_name -> airgate.plugin.v1.RouteSchemaProto.MetadataEntry
+	38,  // 41: airgate.plugin.v1.TaskSchemaProto.input:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	38,  // 42: airgate.plugin.v1.TaskSchemaProto.output:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	73,  // 43: airgate.plugin.v1.TaskSchemaProto.metadata:type_name -> airgate.plugin.v1.TaskSchemaProto.MetadataEntry
+	38,  // 44: airgate.plugin.v1.EventSchemaProto.payload:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	74,  // 45: airgate.plugin.v1.EventSchemaProto.metadata:type_name -> airgate.plugin.v1.EventSchemaProto.MetadataEntry
+	38,  // 46: airgate.plugin.v1.InvokeSchemaProto.request:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	38,  // 47: airgate.plugin.v1.InvokeSchemaProto.response:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	75,  // 48: airgate.plugin.v1.InvokeSchemaProto.metadata:type_name -> airgate.plugin.v1.InvokeSchemaProto.MetadataEntry
+	38,  // 49: airgate.plugin.v1.InvokeSchemaProto.client_frame:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	38,  // 50: airgate.plugin.v1.InvokeSchemaProto.server_frame:type_name -> airgate.plugin.v1.PayloadSchemaProto
+	39,  // 51: airgate.plugin.v1.PluginSchemaResponse.routes:type_name -> airgate.plugin.v1.RouteSchemaProto
+	40,  // 52: airgate.plugin.v1.PluginSchemaResponse.tasks:type_name -> airgate.plugin.v1.TaskSchemaProto
+	41,  // 53: airgate.plugin.v1.PluginSchemaResponse.events:type_name -> airgate.plugin.v1.EventSchemaProto
+	42,  // 54: airgate.plugin.v1.PluginSchemaResponse.invokes:type_name -> airgate.plugin.v1.InvokeSchemaProto
+	76,  // 55: airgate.plugin.v1.PluginSchemaResponse.metadata:type_name -> airgate.plugin.v1.PluginSchemaResponse.MetadataEntry
+	77,  // 56: airgate.plugin.v1.MiddlewareRequest.metadata:type_name -> airgate.plugin.v1.MiddlewareRequest.MetadataEntry
+	78,  // 57: airgate.plugin.v1.MiddlewareRequest.request_headers:type_name -> airgate.plugin.v1.MiddlewareRequest.RequestHeadersEntry
+	79,  // 58: airgate.plugin.v1.MiddlewareEvent.metadata:type_name -> airgate.plugin.v1.MiddlewareEvent.MetadataEntry
+	23,  // 59: airgate.plugin.v1.MiddlewareEvent.usage:type_name -> airgate.plugin.v1.Usage
+	80,  // 60: airgate.plugin.v1.MiddlewareEvent.response_headers:type_name -> airgate.plugin.v1.MiddlewareEvent.ResponseHeadersEntry
+	2,   // 61: airgate.plugin.v1.MiddlewareDecision.action:type_name -> airgate.plugin.v1.MiddlewareDecision.Action
+	81,  // 62: airgate.plugin.v1.MiddlewareDecision.set_headers:type_name -> airgate.plugin.v1.MiddlewareDecision.SetHeadersEntry
+	82,  // 63: airgate.plugin.v1.MiddlewareDecision.metadata:type_name -> airgate.plugin.v1.MiddlewareDecision.MetadataEntry
+	83,  // 64: airgate.plugin.v1.EventSubscriptionProto.filter:type_name -> airgate.plugin.v1.EventSubscriptionProto.FilterEntry
+	84,  // 65: airgate.plugin.v1.EventSubscriptionProto.metadata:type_name -> airgate.plugin.v1.EventSubscriptionProto.MetadataEntry
+	47,  // 66: airgate.plugin.v1.EventSubscriptionsResponse.subscriptions:type_name -> airgate.plugin.v1.EventSubscriptionProto
+	85,  // 67: airgate.plugin.v1.PluginEvent.metadata:type_name -> airgate.plugin.v1.PluginEvent.MetadataEntry
+	86,  // 68: airgate.plugin.v1.HostInvokeRequest.metadata:type_name -> airgate.plugin.v1.HostInvokeRequest.MetadataEntry
+	87,  // 69: airgate.plugin.v1.HostInvokeResponse.metadata:type_name -> airgate.plugin.v1.HostInvokeResponse.MetadataEntry
+	88,  // 70: airgate.plugin.v1.HostStreamFrame.metadata:type_name -> airgate.plugin.v1.HostStreamFrame.MetadataEntry
+	5,   // 71: airgate.plugin.v1.UpstreamResponse.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 72: airgate.plugin.v1.OutboundRequestDiagnostic.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 73: airgate.plugin.v1.HttpRequest.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 74: airgate.plugin.v1.HttpResponse.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 75: airgate.plugin.v1.HttpResponseChunk.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 76: airgate.plugin.v1.WebSocketConnectInfo.HeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 77: airgate.plugin.v1.MiddlewareRequest.RequestHeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 78: airgate.plugin.v1.MiddlewareEvent.ResponseHeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	5,   // 79: airgate.plugin.v1.MiddlewareDecision.SetHeadersEntry.value:type_name -> airgate.plugin.v1.HeaderValues
+	3,   // 80: airgate.plugin.v1.PluginService.GetInfo:input_type -> airgate.plugin.v1.Empty
+	18,  // 81: airgate.plugin.v1.PluginService.Init:input_type -> airgate.plugin.v1.InitRequest
+	18,  // 82: airgate.plugin.v1.PluginService.UpdateConfig:input_type -> airgate.plugin.v1.InitRequest
+	3,   // 83: airgate.plugin.v1.PluginService.Start:input_type -> airgate.plugin.v1.Empty
+	3,   // 84: airgate.plugin.v1.PluginService.Stop:input_type -> airgate.plugin.v1.Empty
+	3,   // 85: airgate.plugin.v1.PluginService.GetWebAssets:input_type -> airgate.plugin.v1.Empty
+	3,   // 86: airgate.plugin.v1.PluginService.GetSchema:input_type -> airgate.plugin.v1.Empty
+	3,   // 87: airgate.plugin.v1.PluginService.HealthCheck:input_type -> airgate.plugin.v1.Empty
+	28,  // 88: airgate.plugin.v1.PluginService.HandleRequest:input_type -> airgate.plugin.v1.HttpRequest
+	3,   // 89: airgate.plugin.v1.GatewayService.GetPlatform:input_type -> airgate.plugin.v1.Empty
+	3,   // 90: airgate.plugin.v1.GatewayService.GetRoutes:input_type -> airgate.plugin.v1.Empty
+	27,  // 91: airgate.plugin.v1.GatewayService.ValidateAccount:input_type -> airgate.plugin.v1.CredentialsRequest
+	34,  // 92: airgate.plugin.v1.GatewayService.HandleWebSocket:input_type -> airgate.plugin.v1.WebSocketFrame
+	3,   // 93: airgate.plugin.v1.ExtensionService.Migrate:input_type -> airgate.plugin.v1.Empty
+	3,   // 94: airgate.plugin.v1.ExtensionService.GetBackgroundTasks:input_type -> airgate.plugin.v1.Empty
+	33,  // 95: airgate.plugin.v1.ExtensionService.RunBackgroundTask:input_type -> airgate.plugin.v1.RunBackgroundTaskRequest
+	28,  // 96: airgate.plugin.v1.ExtensionService.HandleRequest:input_type -> airgate.plugin.v1.HttpRequest
+	28,  // 97: airgate.plugin.v1.ExtensionService.HandleStreamRequest:input_type -> airgate.plugin.v1.HttpRequest
+	54,  // 98: airgate.plugin.v1.ExtensionService.ProcessTask:input_type -> airgate.plugin.v1.ProcessTaskRequest
+	3,   // 99: airgate.plugin.v1.ExtensionService.GetTaskTypes:input_type -> airgate.plugin.v1.Empty
+	44,  // 100: airgate.plugin.v1.MiddlewareService.OnForwardBegin:input_type -> airgate.plugin.v1.MiddlewareRequest
+	45,  // 101: airgate.plugin.v1.MiddlewareService.OnForwardEnd:input_type -> airgate.plugin.v1.MiddlewareEvent
+	3,   // 102: airgate.plugin.v1.EventService.GetEventSubscriptions:input_type -> airgate.plugin.v1.Empty
+	49,  // 103: airgate.plugin.v1.EventService.HandleEvent:input_type -> airgate.plugin.v1.PluginEvent
+	51,  // 104: airgate.plugin.v1.CoreInvokeService.Invoke:input_type -> airgate.plugin.v1.HostInvokeRequest
+	53,  // 105: airgate.plugin.v1.CoreInvokeService.InvokeStream:input_type -> airgate.plugin.v1.HostStreamFrame
+	6,   // 106: airgate.plugin.v1.PluginService.GetInfo:output_type -> airgate.plugin.v1.PluginInfoResponse
+	3,   // 107: airgate.plugin.v1.PluginService.Init:output_type -> airgate.plugin.v1.Empty
+	3,   // 108: airgate.plugin.v1.PluginService.UpdateConfig:output_type -> airgate.plugin.v1.Empty
+	3,   // 109: airgate.plugin.v1.PluginService.Start:output_type -> airgate.plugin.v1.Empty
+	3,   // 110: airgate.plugin.v1.PluginService.Stop:output_type -> airgate.plugin.v1.Empty
+	37,  // 111: airgate.plugin.v1.PluginService.GetWebAssets:output_type -> airgate.plugin.v1.WebAssetsResponse
+	43,  // 112: airgate.plugin.v1.PluginService.GetSchema:output_type -> airgate.plugin.v1.PluginSchemaResponse
+	3,   // 113: airgate.plugin.v1.PluginService.HealthCheck:output_type -> airgate.plugin.v1.Empty
+	29,  // 114: airgate.plugin.v1.PluginService.HandleRequest:output_type -> airgate.plugin.v1.HttpResponse
+	4,   // 115: airgate.plugin.v1.GatewayService.GetPlatform:output_type -> airgate.plugin.v1.StringResponse
+	20,  // 116: airgate.plugin.v1.GatewayService.GetRoutes:output_type -> airgate.plugin.v1.RoutesResponse
+	3,   // 117: airgate.plugin.v1.GatewayService.ValidateAccount:output_type -> airgate.plugin.v1.Empty
+	34,  // 118: airgate.plugin.v1.GatewayService.HandleWebSocket:output_type -> airgate.plugin.v1.WebSocketFrame
+	3,   // 119: airgate.plugin.v1.ExtensionService.Migrate:output_type -> airgate.plugin.v1.Empty
+	32,  // 120: airgate.plugin.v1.ExtensionService.GetBackgroundTasks:output_type -> airgate.plugin.v1.BackgroundTasksResponse
+	3,   // 121: airgate.plugin.v1.ExtensionService.RunBackgroundTask:output_type -> airgate.plugin.v1.Empty
+	29,  // 122: airgate.plugin.v1.ExtensionService.HandleRequest:output_type -> airgate.plugin.v1.HttpResponse
+	30,  // 123: airgate.plugin.v1.ExtensionService.HandleStreamRequest:output_type -> airgate.plugin.v1.HttpResponseChunk
+	55,  // 124: airgate.plugin.v1.ExtensionService.ProcessTask:output_type -> airgate.plugin.v1.ProcessTaskResponse
+	56,  // 125: airgate.plugin.v1.ExtensionService.GetTaskTypes:output_type -> airgate.plugin.v1.TaskTypesResponse
+	46,  // 126: airgate.plugin.v1.MiddlewareService.OnForwardBegin:output_type -> airgate.plugin.v1.MiddlewareDecision
+	3,   // 127: airgate.plugin.v1.MiddlewareService.OnForwardEnd:output_type -> airgate.plugin.v1.Empty
+	48,  // 128: airgate.plugin.v1.EventService.GetEventSubscriptions:output_type -> airgate.plugin.v1.EventSubscriptionsResponse
+	50,  // 129: airgate.plugin.v1.EventService.HandleEvent:output_type -> airgate.plugin.v1.EventHandleResponse
+	52,  // 130: airgate.plugin.v1.CoreInvokeService.Invoke:output_type -> airgate.plugin.v1.HostInvokeResponse
+	53,  // 131: airgate.plugin.v1.CoreInvokeService.InvokeStream:output_type -> airgate.plugin.v1.HostStreamFrame
+	106, // [106:132] is the sub-list for method output_type
+	80,  // [80:106] is the sub-list for method input_type
+	80,  // [80:80] is the sub-list for extension type_name
+	80,  // [80:80] is the sub-list for extension extendee
+	0,   // [0:80] is the sub-list for field type_name
 }
 
 func init() { file_plugin_proto_init() }
@@ -5500,7 +5172,7 @@ func file_plugin_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plugin_proto_rawDesc), len(file_plugin_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   91,
+			NumMessages:   86,
 			NumExtensions: 0,
 			NumServices:   6,
 		},

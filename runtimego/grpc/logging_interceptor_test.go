@@ -149,7 +149,7 @@ func TestLoggingStreamClientInterceptorPropagatesRequestID(t *testing.T) {
 	stream, err := interceptor(ctx, &gogrpc.StreamDesc{ServerStreams: true}, &gogrpc.ClientConn{}, "/svc/Stream", func(ctx context.Context, _ *gogrpc.StreamDesc, _ *gogrpc.ClientConn, _ string, _ ...gogrpc.CallOption) (gogrpc.ClientStream, error) {
 		md, _ := metadata.FromOutgoingContext(ctx)
 		seen = md.Get(MetadataRequestIDKey)[0]
-		return &stubForwardStreamClient{}, nil
+		return struct{ gogrpc.ClientStream }{}, nil
 	})
 	if err != nil || stream == nil {
 		t.Fatalf("stream client interceptor stream=%v err=%v", stream, err)

@@ -2,7 +2,7 @@ package sdk
 
 import "net/http"
 
-// 标准模型能力常量。网关插件在声明 Models() 时应为每个模型填充 Capabilities 字段。
+// 标准模型能力常量，用于展示和过滤。
 // Playground / Core 按此分类展示和过滤。新增能力类型在此追加即可，无需改 proto。
 const (
 	ModelCapChat            = "chat"             // 文本对话
@@ -27,10 +27,7 @@ type Account struct {
 	ProxyURL    string            `json:"proxy_url"`
 }
 
-// ModelInfo 插件声明的模型信息。
-//
-// Core 可用这些字段做展示、基础选择和能力过滤；具体价格、倍率、套餐和用量算法
-// 由网关插件在 Forward 中计算后写入 Usage。
+// ModelInfo 提供模型展示信息，不参与执行许可、路由选模或计价。
 type ModelInfo struct {
 	ID              string   `json:"id"`
 	Name            string   `json:"name"`

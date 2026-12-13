@@ -435,8 +435,6 @@ var PluginService_ServiceDesc = grpc.ServiceDesc{
 const (
 	GatewayService_GetPlatform_FullMethodName     = "/airgate.plugin.v1.GatewayService/GetPlatform"
 	GatewayService_GetRoutes_FullMethodName       = "/airgate.plugin.v1.GatewayService/GetRoutes"
-	GatewayService_Forward_FullMethodName         = "/airgate.plugin.v1.GatewayService/Forward"
-	GatewayService_ForwardStream_FullMethodName   = "/airgate.plugin.v1.GatewayService/ForwardStream"
 	GatewayService_ValidateAccount_FullMethodName = "/airgate.plugin.v1.GatewayService/ValidateAccount"
 	GatewayService_HandleWebSocket_FullMethodName = "/airgate.plugin.v1.GatewayService/HandleWebSocket"
 )
@@ -447,8 +445,6 @@ const (
 type GatewayServiceClient interface {
 	GetPlatform(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*StringResponse, error)
 	GetRoutes(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*RoutesResponse, error)
-	Forward(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (*ForwardOutcome, error)
-	ForwardStream(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ForwardChunk], error)
 	ValidateAccount(ctx context.Context, in *CredentialsRequest, opts ...grpc.CallOption) (*Empty, error)
 	// WebSocket 双向流
 	HandleWebSocket(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[WebSocketFrame, WebSocketFrame], error)
@@ -482,35 +478,6 @@ func (c *gatewayServiceClient) GetRoutes(ctx context.Context, in *Empty, opts ..
 	return out, nil
 }
 
-func (c *gatewayServiceClient) Forward(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (*ForwardOutcome, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ForwardOutcome)
-	err := c.cc.Invoke(ctx, GatewayService_Forward_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *gatewayServiceClient) ForwardStream(ctx context.Context, in *ForwardRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ForwardChunk], error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &GatewayService_ServiceDesc.Streams[0], GatewayService_ForwardStream_FullMethodName, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	x := &grpc.GenericClientStream[ForwardRequest, ForwardChunk]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
-	return x, nil
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type GatewayService_ForwardStreamClient = grpc.ServerStreamingClient[ForwardChunk]
-
 func (c *gatewayServiceClient) ValidateAccount(ctx context.Context, in *CredentialsRequest, opts ...grpc.CallOption) (*Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Empty)
@@ -523,7 +490,7 @@ func (c *gatewayServiceClient) ValidateAccount(ctx context.Context, in *Credenti
 
 func (c *gatewayServiceClient) HandleWebSocket(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[WebSocketFrame, WebSocketFrame], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &GatewayService_ServiceDesc.Streams[1], GatewayService_HandleWebSocket_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &GatewayService_ServiceDesc.Streams[0], GatewayService_HandleWebSocket_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -540,8 +507,6 @@ type GatewayService_HandleWebSocketClient = grpc.BidiStreamingClient[WebSocketFr
 type GatewayServiceServer interface {
 	GetPlatform(context.Context, *Empty) (*StringResponse, error)
 	GetRoutes(context.Context, *Empty) (*RoutesResponse, error)
-	Forward(context.Context, *ForwardRequest) (*ForwardOutcome, error)
-	ForwardStream(*ForwardRequest, grpc.ServerStreamingServer[ForwardChunk]) error
 	ValidateAccount(context.Context, *CredentialsRequest) (*Empty, error)
 	// WebSocket 双向流
 	HandleWebSocket(grpc.BidiStreamingServer[WebSocketFrame, WebSocketFrame]) error
@@ -560,12 +525,6 @@ func (UnimplementedGatewayServiceServer) GetPlatform(context.Context, *Empty) (*
 }
 func (UnimplementedGatewayServiceServer) GetRoutes(context.Context, *Empty) (*RoutesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRoutes not implemented")
-}
-func (UnimplementedGatewayServiceServer) Forward(context.Context, *ForwardRequest) (*ForwardOutcome, error) {
-	return nil, status.Error(codes.Unimplemented, "method Forward not implemented")
-}
-func (UnimplementedGatewayServiceServer) ForwardStream(*ForwardRequest, grpc.ServerStreamingServer[ForwardChunk]) error {
-	return status.Error(codes.Unimplemented, "method ForwardStream not implemented")
 }
 func (UnimplementedGatewayServiceServer) ValidateAccount(context.Context, *CredentialsRequest) (*Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateAccount not implemented")
@@ -630,35 +589,6 @@ func _GatewayService_GetRoutes_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
-func _GatewayService_Forward_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ForwardRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(GatewayServiceServer).Forward(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: GatewayService_Forward_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(GatewayServiceServer).Forward(ctx, req.(*ForwardRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _GatewayService_ForwardStream_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(ForwardRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
-	}
-	return srv.(GatewayServiceServer).ForwardStream(m, &grpc.GenericServerStream[ForwardRequest, ForwardChunk]{ServerStream: stream})
-}
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type GatewayService_ForwardStreamServer = grpc.ServerStreamingServer[ForwardChunk]
-
 func _GatewayService_ValidateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CredentialsRequest)
 	if err := dec(in); err != nil {
@@ -700,20 +630,11 @@ var GatewayService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _GatewayService_GetRoutes_Handler,
 		},
 		{
-			MethodName: "Forward",
-			Handler:    _GatewayService_Forward_Handler,
-		},
-		{
 			MethodName: "ValidateAccount",
 			Handler:    _GatewayService_ValidateAccount_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
-		{
-			StreamName:    "ForwardStream",
-			Handler:       _GatewayService_ForwardStream_Handler,
-			ServerStreams: true,
-		},
 		{
 			StreamName:    "HandleWebSocket",
 			Handler:       _GatewayService_HandleWebSocket_Handler,

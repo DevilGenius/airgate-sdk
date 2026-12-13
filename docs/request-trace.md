@@ -4,7 +4,7 @@ SDK 的 `sdkgo/requesttrace` 只采集有界原始诊断，不负责脱敏、持
 
 ## 接入
 
-每次主模型 `Forward` 入口调用 `requesttrace.Start(ctx, req.TraceFinalError)`，出口通过闭包 defer 调用 `capture.Finish(&outcome, err)`，读取最终 outcome 和 err。只有最终失败的诊断交给 Core，成功请求不落库。
+`requesttrace.Start` 与 `capture.Finish` 用于插件内部的 HTTP 诊断采集。生成执行契约 `execution.Request` / `Result` 不传输原始诊断，插件不得把请求正文或凭证写进 `Failure.Message`。
 
 主模型 HTTP 转发包装 `requesttrace.Transport`；WebSocket 使用 `requesttrace.WrapWebSocket`。复制实际发送的 URL、请求头、正文和读取到的响应/最近 SSE 或 WebSocket 数据事件，不改变网络载荷，不预读响应，不创建读协程。具有 GetBody 的请求读取独立 reader；其他请求随读取采集。
 

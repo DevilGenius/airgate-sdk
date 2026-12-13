@@ -28,7 +28,7 @@ func (s *GatewayGRPCServer) HandleWebSocket(stream pb.GatewayService_HandleWebSo
 	}
 
 	outcome, err := s.Impl.HandleWebSocket(stream.Context(), conn)
-	// 与 Forward 一致：Kind=Unknown 才通过 gRPC error 上抛，否则合并 err 进 Reason 保留判决。
+	// Kind=Unknown 才通过 gRPC error 上抛，否则合并 err 进 Reason 保留判决。
 	if err != nil && outcome.Kind == sdk.OutcomeUnknown {
 		return err
 	}
@@ -36,10 +36,11 @@ func (s *GatewayGRPCServer) HandleWebSocket(stream pb.GatewayService_HandleWebSo
 		outcome.Reason = err.Error()
 	}
 
-	return stream.Send(&pb.WebSocketFrame{
-		Type:    pb.WebSocketFrame_RESULT,
-		Outcome: outcomeToProto(outcome),
-	})
+	frame := &pb.WebSocketFrame{Type: pb.WebSocketFrame_RESULT, Outcome: outcomeToProto(outcome)}
+	if err := checkOutcomeMessage(frame.Outcome, frame); err != nil {
+		return err
+	}
+	return stream.Send(frame)
 }
 
 // grpcWebSocketConn 将 gRPC 双向流包装为 sdk.WebSocketConn

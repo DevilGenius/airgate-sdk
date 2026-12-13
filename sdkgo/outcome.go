@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// OutcomeKind 一次 Forward 调用的判决类型。
+// OutcomeKind WebSocket 会话或内部调度记录的结果。
 //
 // 插件必须在返回的 ForwardOutcome 里显式声明 Kind；零值 OutcomeUnknown 等于
 // "插件未声明"，Core 会按"可疑上游错误"保守处理（不透传响应给客户端、也不把账号标死）。
@@ -104,8 +104,7 @@ func (k OutcomeKind) ShouldFailover() bool {
 
 // FailoverScope 声明一次 ForwardOutcome 允许 Core 重试或重路由的边界。
 //
-// 零值表示不覆盖 OutcomeKind 自身语义。DispatchCandidate 仅前进当前候选链；
-// ModelReroute 要求 Core 按当前 DispatchPlan 和失败原因重新决策。
+// 零值表示不覆盖 OutcomeKind 自身语义。
 type FailoverScope string
 
 const (
@@ -119,10 +118,6 @@ const (
 	// FailoverScopeDispatchCandidate 表示当前 DispatchPlan 候选不可用，Core 可前进
 	// 到下一候选重试；若没有下一候选，则按原 OutcomeKind 处理。
 	FailoverScopeDispatchCandidate FailoverScope = "dispatch_candidate"
-
-	// FailoverScopeModelReroute 表示当前请求需要按计划中的回退策略重新解析
-	// DispatchPlan 并重新选择账号，而不是沿当前候选链继续前进。
-	FailoverScopeModelReroute FailoverScope = "model_reroute"
 )
 
 // UpstreamResponse 上游返回的原始 HTTP 快照。
@@ -149,7 +144,7 @@ type OutboundRequestDiagnostic struct {
 	BodyOriginalSize int64
 }
 
-// FinalErrorDiagnostic contains optional raw diagnostics for a failed Forward
+// FinalErrorDiagnostic contains optional raw diagnostics for a failed HTTP
 // attempt. It must remain nil for successful attempts.
 type FinalErrorDiagnostic struct {
 	OutboundRequests []OutboundRequestDiagnostic
@@ -196,7 +191,7 @@ type Usage struct {
 	Metadata              map[string]string `json:"metadata,omitempty"`
 }
 
-// ForwardOutcome 是插件对一次 Forward 的完整判决结果。
+// ForwardOutcome 保存会话结果。单次生成的结果使用 execution.Result。
 //
 // 字段填写约定：
 //
@@ -206,16 +201,14 @@ type Usage struct {
 //	RetryAfter        仅 AccountRateLimited 下有意义
 //	Duration          插件测得的耗时，Core 仅用于日志
 //	Reason            人类可读原因，Core 仅落日志，不做任何判断
-//	UpdatedCredentials 插件若在 Forward 中刷新了凭证（OAuth 轮转等）通过此字段带回
+//	UpdatedCredentials 会话中刷新后的凭证（OAuth 轮转等）
 //	FailoverScope     可选，声明 OutcomeKind 之外的重试边界
-//	ModelFallbackReason 仅报告回退原因，目标模型由 Core 从 DispatchPlan 决定
 //	FinalErrorDiagnostic 可选，仅 TraceFinalError=true 且本次 attempt 失败时填写
 //	SafetyRejected    响应处理器确认上游因安全策略拒绝本次请求
 type ForwardOutcome struct {
 	Kind OutcomeKind
 
-	FailoverScope       FailoverScope
-	ModelFallbackReason ModelFallbackReason
+	FailoverScope FailoverScope
 
 	Upstream UpstreamResponse
 
@@ -235,14 +228,4 @@ type ForwardOutcome struct {
 
 func (o ForwardOutcome) ShouldFailover() bool {
 	return o.FailoverScope != FailoverScopeTerminal && o.Kind.ShouldFailover()
-}
-
-// ModelFallbackReason reports a condition, never an upstream model choice.
-type ModelFallbackReason string
-
-const ModelFallbackContextWindow ModelFallbackReason = "context_window"
-
-func (o ForwardOutcome) RequestsModelFallback() bool {
-	return o.Kind == OutcomeClientError && o.FailoverScope == FailoverScopeModelReroute &&
-		o.ModelFallbackReason == ModelFallbackContextWindow
 }

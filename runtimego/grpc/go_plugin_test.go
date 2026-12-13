@@ -10,7 +10,7 @@ import (
 	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
 )
 
-type taskGatewayPlugin struct{}
+type taskGatewayPlugin struct{ wireExecutor }
 
 func (taskGatewayPlugin) Info() sdk.PluginInfo {
 	return sdk.PluginInfo{ID: "task-gateway", Type: sdk.PluginTypeGateway}
@@ -23,10 +23,6 @@ func (taskGatewayPlugin) Stop(context.Context) error   { return nil }
 func (taskGatewayPlugin) Platform() string              { return "demo" }
 func (taskGatewayPlugin) Models() []sdk.ModelInfo       { return nil }
 func (taskGatewayPlugin) Routes() []sdk.RouteDefinition { return nil }
-
-func (taskGatewayPlugin) Forward(context.Context, *sdk.ForwardRequest) (sdk.ForwardOutcome, error) {
-	return sdk.ForwardOutcome{}, nil
-}
 
 func (taskGatewayPlugin) ValidateAccount(context.Context, map[string]string) error { return nil }
 
@@ -49,6 +45,7 @@ func TestGatewayGRPCPlugin_RegistersTaskExtensionService(t *testing.T) {
 	for _, name := range []string{
 		pb.PluginService_ServiceDesc.ServiceName,
 		pb.GatewayService_ServiceDesc.ServiceName,
+		pb.ExecutionService_ServiceDesc.ServiceName,
 		pb.EventService_ServiceDesc.ServiceName,
 		pb.ExtensionService_ServiceDesc.ServiceName,
 	} {
@@ -67,12 +64,20 @@ func TestGatewayGRPCPlugin_DoesNotRegisterTaskExtensionForPlainGateway(t *testin
 	}
 
 	services := server.GetServiceInfo()
+	if _, ok := services[pb.ExecutionService_ServiceDesc.ServiceName]; !ok {
+		t.Fatal("missing execution service")
+	}
+	for _, method := range services[pb.GatewayService_ServiceDesc.ServiceName].Methods {
+		if method.Name == "Forward" || method.Name == "ForwardStream" {
+			t.Fatalf("retired RPC registered: %s", method.Name)
+		}
+	}
 	if _, ok := services[pb.ExtensionService_ServiceDesc.ServiceName]; ok {
 		t.Fatalf("普通网关不应注册 ExtensionService")
 	}
 }
 
-type plainGatewayPlugin struct{}
+type plainGatewayPlugin struct{ wireExecutor }
 
 func (plainGatewayPlugin) Info() sdk.PluginInfo {
 	return sdk.PluginInfo{ID: "plain-gateway", Type: sdk.PluginTypeGateway}
@@ -85,10 +90,6 @@ func (plainGatewayPlugin) Stop(context.Context) error   { return nil }
 func (plainGatewayPlugin) Platform() string              { return "demo" }
 func (plainGatewayPlugin) Models() []sdk.ModelInfo       { return nil }
 func (plainGatewayPlugin) Routes() []sdk.RouteDefinition { return nil }
-
-func (plainGatewayPlugin) Forward(context.Context, *sdk.ForwardRequest) (sdk.ForwardOutcome, error) {
-	return sdk.ForwardOutcome{}, nil
-}
 
 func (plainGatewayPlugin) ValidateAccount(context.Context, map[string]string) error { return nil }
 

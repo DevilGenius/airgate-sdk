@@ -132,6 +132,32 @@ func TestExecutionTransportNativeAndUsage(t *testing.T) {
 	}
 }
 
+func TestContextRejectionRequiresNoOutputAcrossGRPC(t *testing.T) {
+	for _, late := range []bool{false, true} {
+		client := executionTestClient(t, wireExecutor{run: func(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
+			if req.Model != "selected" {
+				return execution.Result{}, errors.New("model changed")
+			}
+			if late {
+				if err := sink.Emit(ctx, protocol.Output{Native: &protocol.RawChunk{Data: []byte("partial")}}); err != nil {
+					return execution.Result{}, err
+				}
+			}
+			return execution.Result{Status: execution.Failed, Evidence: execution.Rejected, Failure: &execution.Failure{Class: execution.ContextExceeded, HTTPStatus: 400}}, nil
+		}})
+		req := wireRequest()
+		req.Model = "selected"
+		result, err := client.Execute(t.Context(), req, wireSink(func(context.Context, protocol.Output) error { return nil }))
+		if late {
+			if err == nil || result.Evidence != execution.PossiblyExecuted {
+				t.Fatalf("late rejection accepted: %+v %v", result, err)
+			}
+		} else if err != nil || result.Evidence != execution.Rejected || result.Failure == nil || result.Failure.Class != execution.ContextExceeded {
+			t.Fatalf("lost rejection: %+v %v", result, err)
+		}
+	}
+}
+
 func TestExecutionTransportReportsCredentialFailure(t *testing.T) {
 	want := execution.HTTPFailure(429, nil)
 	want.Failure.Scope = execution.ScopeModelFamily

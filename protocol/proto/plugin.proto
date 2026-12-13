@@ -27,8 +27,6 @@ service PluginService {
 service GatewayService {
     rpc GetPlatform(Empty) returns (StringResponse);
     rpc GetRoutes(Empty) returns (RoutesResponse);
-    rpc Forward(ForwardRequest) returns (ForwardOutcome);
-    rpc ForwardStream(ForwardRequest) returns (stream ForwardChunk);
     rpc ValidateAccount(CredentialsRequest) returns (Empty);
     // WebSocket 双向流
     rpc HandleWebSocket(stream WebSocketFrame) returns (stream WebSocketFrame);
@@ -146,7 +144,6 @@ message DispatchRuleProto {
     string timeout_profile = 5;
     DispatchGateProto gate = 6;
     repeated DispatchCandidateProto candidates = 7;
-    string context_window_fallback = 8;
 }
 
 message DispatchWhenProto {
@@ -248,27 +245,7 @@ message AccountProto {
     string proxy_url = 6;
 }
 
-message ForwardRequest {
-    bytes  body = 1;
-    map<string, HeaderValues> headers = 2;
-    string model = 3;
-    bool   stream = 4;
-    AccountProto account = 5;
-    DispatchPlanProto dispatch_plan = 6;
-    bool trace_final_error = 7;
-}
-
-message DispatchPlanProto {
-    string client_model = 1;
-    string scheduling_model = 2;
-    string wire_model = 3;
-    string rule_id = 4;
-    string operation = 5;
-    string timeout_profile = 6;
-    DispatchGateProto gate = 7;
-}
-
-// OutcomeKind 插件对一次 Forward 的判决。
+// OutcomeKind WebSocket 会话结束时的判决。
 // 字段值与 sdk.OutcomeKind 常量一一对应；0 = UNKNOWN（插件未声明）。
 enum OutcomeKind {
     OUTCOME_UNKNOWN               = 0;
@@ -321,7 +298,7 @@ message Usage {
     int64  ws_dial_ms = 24;
 }
 
-// ForwardOutcome 插件对一次 Forward 的完整判决结果。
+// ForwardOutcome WebSocket 会话的最终结果。
 message ForwardOutcome {
     OutcomeKind kind = 1;
     UpstreamResponse upstream = 2;
@@ -333,8 +310,6 @@ message ForwardOutcome {
     string failover_scope = 8;
     FinalErrorDiagnostic final_error_diagnostic = 9;
     bool safety_rejected = 10;
-    // Failure condition only; Core selects the target from DispatchPlan.
-    string model_fallback_reason = 11;
 }
 
 message OutboundRequestDiagnostic {
@@ -350,14 +325,6 @@ message OutboundRequestDiagnostic {
 message FinalErrorDiagnostic {
     repeated OutboundRequestDiagnostic outbound_requests = 1;
     bytes upstream_error_body = 2;
-}
-
-message ForwardChunk {
-    bytes data = 1;
-    bool  done = 2;
-    ForwardOutcome final_outcome = 3;
-    int32 status_code = 4;
-    map<string, HeaderValues> headers = 5;
 }
 
 message CredentialsRequest {
