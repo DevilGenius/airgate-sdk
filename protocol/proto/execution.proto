@@ -23,4 +23,7 @@ message ExecutionFrame {
     bytes semantic_json = 2;
     bytes result_json = 3;
   }
+  // Optional bounded provider diagnostic, only alongside a failed result_json.
+  // Never a native output chunk or part of the journaled JSON contract.
+  bytes upstream_error_body = 4;
 }

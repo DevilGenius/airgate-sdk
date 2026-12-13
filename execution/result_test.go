@@ -1,6 +1,11 @@
 package execution
 
 import (
+	"bytes"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"reflect"
 	"testing"
@@ -8,6 +13,23 @@ import (
 
 	"github.com/DevilGenius/airgate-sdk/metering"
 )
+
+func TestOAuthFailureSeparatesRefreshFromGeneration(t *testing.T) {
+	cause := errors.New("refresh failed")
+	for _, body := range []string{
+		`{"error":"invalid_grant","error_description":"expired","refresh_token":"secret"}`,
+		`{"error":{"code":"invalid_grant","message":"expired"},"access_token":"secret"}`,
+	} {
+		err := OAuthRefreshError(401, []byte(body), cause)
+		result := OAuthFailure("credentials unavailable", fmt.Errorf("cooldown: %w", err))
+		if !errors.Is(err, cause) || result.Validate() != nil || result.Failure.HTTPStatus != 0 || result.Evidence != NotSent || result.Failure.Class != Authentication {
+			t.Fatal(result.Failure, err)
+		}
+		if got := string(result.UpstreamErrorBody()); got != `{"status":401,"code":"invalid_grant","message":"expired"}` {
+			t.Fatalf("unexpected token diagnostic: %s", got)
+		}
+	}
+}
 
 func TestHTTPFailureFacts(t *testing.T) {
 	for code, class := range map[int]FailureClass{400: InvalidRequest, 401: Authentication, 403: Authentication, 429: RateLimited, 500: Transient, 502: Transient, 503: Transient, 504: Transient} {
@@ -23,6 +45,32 @@ func TestHTTPFailureFacts(t *testing.T) {
 	}
 	if got := retryAfter(time.Now().Add(time.Minute).UTC().Format(http.TimeFormat)); got <= 0 || got > time.Minute {
 		t.Fatal(got)
+	}
+}
+
+func TestUpstreamErrorIsBoundedAndExcludedFromJournalJSON(t *testing.T) {
+	body := []byte(`{"error":{"message":"sensitive detail"}}`)
+	response := &http.Response{StatusCode: 429, Header: http.Header{"Retry-After": {"7"}}, Body: io.NopCloser(bytes.NewReader(body))}
+	result := ReadHTTPFailure(response)
+	if result.Validate() != nil || result.Failure.RetryAfter != 7*time.Second || !bytes.Equal(result.UpstreamErrorBody(), body) {
+		t.Fatal(result, result.Failure)
+	}
+	for _, value := range []any{result, result.Failure} {
+		wire, err := json.Marshal(value)
+		if err != nil || bytes.Contains(wire, []byte("sensitive")) || bytes.Contains(wire, []byte("upstream_error_body")) {
+			t.Fatal(string(wire), err)
+		}
+	}
+	tooLarge := make([]byte, MaxUpstreamErrorBytes+1)
+	response.Body = io.NopCloser(bytes.NewReader(tooLarge))
+	if got := ReadHTTPFailure(response); got.UpstreamErrorBody() != nil || got.Failure.Class != RateLimited {
+		t.Fatal(got)
+	}
+	stream := Result{Status: Completed, Evidence: Executed, Usage: &metering.Measurement{Scheme: "test"}}
+	failed := stream.WithUpstreamError(body)
+	body[0] = '!'
+	if failed.Validate() != nil || failed.UpstreamErrorBody()[0] != '{' || failed.Evidence != PossiblyExecuted || failed.Usage != stream.Usage || stream.Failure != nil {
+		t.Fatal(failed)
 	}
 }
 

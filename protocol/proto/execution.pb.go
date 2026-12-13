@@ -160,9 +160,12 @@ type ExecutionFrame struct {
 	//	*ExecutionFrame_NativeChunk
 	//	*ExecutionFrame_SemanticJson
 	//	*ExecutionFrame_ResultJson
-	Value         isExecutionFrame_Value `protobuf_oneof:"value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Value isExecutionFrame_Value `protobuf_oneof:"value"`
+	// Optional bounded provider diagnostic, only alongside a failed result_json.
+	// Never a native output chunk or part of the journaled JSON contract.
+	UpstreamErrorBody []byte `protobuf:"bytes,4,opt,name=upstream_error_body,json=upstreamErrorBody,proto3" json:"upstream_error_body,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ExecutionFrame) Reset() {
@@ -229,6 +232,13 @@ func (x *ExecutionFrame) GetResultJson() []byte {
 	return nil
 }
 
+func (x *ExecutionFrame) GetUpstreamErrorBody() []byte {
+	if x != nil {
+		return x.UpstreamErrorBody
+	}
+	return nil
+}
+
 type isExecutionFrame_Value interface {
 	isExecutionFrame_Value()
 }
@@ -263,12 +273,13 @@ const file_execution_proto_rawDesc = "" +
 	"\x04json\x18\x01 \x01(\fR\x04json\x12$\n" +
 	"\vnative_body\x18\x02 \x01(\fH\x00R\n" +
 	"nativeBody\x88\x01\x01B\x0e\n" +
-	"\f_native_body\"\x88\x01\n" +
+	"\f_native_body\"\xb8\x01\n" +
 	"\x0eExecutionFrame\x12#\n" +
 	"\fnative_chunk\x18\x01 \x01(\fH\x00R\vnativeChunk\x12%\n" +
 	"\rsemantic_json\x18\x02 \x01(\fH\x00R\fsemanticJson\x12!\n" +
 	"\vresult_json\x18\x03 \x01(\fH\x00R\n" +
-	"resultJsonB\a\n" +
+	"resultJson\x12.\n" +
+	"\x13upstream_error_body\x18\x04 \x01(\fR\x11upstreamErrorBodyB\a\n" +
 	"\x05value2\xd5\x01\n" +
 	"\x10ExecutionService\x12f\n" +
 	"\bDescribe\x12..airgate.execution.v1.ExecutionDescribeRequest\x1a*.airgate.execution.v1.ExecutionDescription\x12Y\n" +

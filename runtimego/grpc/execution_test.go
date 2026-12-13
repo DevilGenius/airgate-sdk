@@ -169,6 +169,33 @@ func TestExecutionTransportReportsCredentialFailure(t *testing.T) {
 	}
 }
 
+func TestExecutionTransportPreservesUpstreamErrors(t *testing.T) {
+	const body = `{"error":{"type":"server_error","message":"private provider detail"}}`
+	client := executionTestClient(t, wireExecutor{run: func(_ context.Context, req execution.Request, _ execution.Sink) (execution.Result, error) {
+		switch req.Model {
+		case "stream":
+			return execution.Result{}.WithUpstreamError([]byte(body)), errors.New(body)
+		case "success":
+			return execution.Result{Status: execution.Completed, Evidence: execution.Executed}, nil
+		}
+		return execution.HTTPFailure(500, nil).WithUpstreamError([]byte(body)), nil
+	}})
+	for _, model := range []string{"http", "stream", "success"} {
+		req := wireRequest()
+		req.Model = model
+		result, err := client.Execute(t.Context(), req, wireSink(func(context.Context, protocol.Output) error { return errors.New("unexpected output") }))
+		if model == "success" {
+			if err != nil || result.Status != execution.Completed || result.UpstreamErrorBody() != nil {
+				t.Fatal(result, err)
+			}
+			continue
+		}
+		if err != nil || result.Failure == nil || result.Failure.Message == body || result.Failure.Class != execution.Transient || result.Evidence != execution.PossiblyExecuted || string(result.UpstreamErrorBody()) != body {
+			t.Fatalf("%s: result=%+v err=%v body=%q", model, result, err, result.UpstreamErrorBody())
+		}
+	}
+}
+
 func TestExecutionTransportPreservesUsageOnProviderError(t *testing.T) {
 	client := executionTestClient(t, wireExecutor{run: func(context.Context, execution.Request, execution.Sink) (execution.Result, error) {
 		return execution.Result{Usage: &metering.Measurement{Scheme: "test", Version: 1}}, errors.New("upstream disconnected")

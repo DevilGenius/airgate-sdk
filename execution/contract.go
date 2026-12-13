@@ -113,7 +113,12 @@ type Failure struct {
 	// handshake. Zero means no HTTP status was observed, not a synthetic 5xx.
 	HTTPStatus int `json:"http_status,omitzero"`
 	RetryAfter time.Duration
-	Message    string
+	// Message is a safe summary, not the raw provider error. It can be
+	// persisted in the execution journal and exposed to a client.
+	Message string
+	// Kept out of JSON, including the journal. Only the terminal gRPC frame
+	// carries this bounded, potentially sensitive provider diagnostic.
+	upstream *upstreamError
 }
 
 // Continuation is opaque to Core but bound to an execution identity. Providers

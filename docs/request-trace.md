@@ -4,7 +4,9 @@ SDK 的 `sdkgo/requesttrace` 只采集有界原始诊断，不负责脱敏、持
 
 ## 接入
 
-`requesttrace.Start` 与 `capture.Finish` 用于插件内部的 HTTP 诊断采集。生成执行契约 `execution.Request` / `Result` 不传输原始诊断，插件不得把请求正文或凭证写进 `Failure.Message`。
+`requesttrace.Start` 与 `capture.Finish` 用于插件内部的 HTTP 诊断采集。生成执行契约的 JSON 不包含原始诊断，插件不得把请求正文或凭证写进 `Failure.Message`。
+
+普通生成和账号检测复用同一次 `Execute` 的失败结果。插件使用 `execution.ReadHTTPFailure` 读取 HTTP 错误，或使用 `result.WithUpstreamError` 附加终止错误事件。内部 gRPC 只在失败终帧的 `upstream_error_body` 中传递原文（最多 64 KiB，超限省略），不进入输出流、执行日志或计费证据。Core 通过 `result.UpstreamErrorBody()` 读取；管理员检测展示上游诊断，客户端响应另经 Core 策略处理。重试和调度只依赖结构化失败事实，不从错误原文推断可重试性。
 
 主模型 HTTP 转发包装 `requesttrace.Transport`；WebSocket 使用 `requesttrace.WrapWebSocket`。复制实际发送的 URL、请求头、正文和读取到的响应/最近 SSE 或 WebSocket 数据事件，不改变网络载荷，不预读响应，不创建读协程。具有 GetBody 的请求读取独立 reader；其他请求随读取采集。
 

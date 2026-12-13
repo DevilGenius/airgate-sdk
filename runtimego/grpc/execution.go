@@ -92,19 +92,30 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 	if sink.err != nil {
 		return sink.err
 	}
+	body := result.UpstreamErrorBody()
 	if executeErr != nil {
 		// Preserve reported usage even if execution returned an error. An error
 		// never proves NotSent and must not enable automatic replay/refund.
 		result.Status = execution.Failed
 		result.Evidence = execution.PossiblyExecuted
 		result.Continuation = nil
-		result.Failure = &execution.Failure{Class: execution.Transient, Message: executeErr.Error()}
+		message := executeErr.Error()
+		if len(body) != 0 {
+			// The provider error may repeat the raw diagnostic. The summary is
+			// journaled, whereas the terminal frame's body stays in memory.
+			message = "upstream generation failed"
+		}
+		result.Failure = &execution.Failure{Class: execution.Transient, Message: message}
 	}
 	b, err := encodeExecution(result)
 	if err != nil {
 		return err
 	}
-	return stream.Send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_ResultJson{ResultJson: b}})
+	frame := &pb.ExecutionFrame{Value: &pb.ExecutionFrame_ResultJson{ResultJson: b}}
+	if result.Status == execution.Failed {
+		frame.UpstreamErrorBody = body
+	}
+	return stream.Send(frame)
 }
 
 type executionStreamSink struct {
@@ -241,6 +252,9 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 		case *pb.ExecutionFrame_ResultJson:
 			if err := decodeExecution(v.ResultJson, &result); err != nil {
 				return result, err
+			}
+			if result.Status == execution.Failed && result.Failure != nil && len(frame.UpstreamErrorBody) > 0 {
+				result = result.WithUpstreamError(frame.UpstreamErrorBody)
 			}
 			finished = true
 			continue
