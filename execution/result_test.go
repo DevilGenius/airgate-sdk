@@ -88,6 +88,15 @@ func TestBackoffValidation(t *testing.T) {
 	if err := r.Validate(); err != nil {
 		t.Fatal(err)
 	}
+	r.Evidence = NotSent
+	if err := r.Validate(); err != nil {
+		t.Fatal("rejected OAuth upgrade", err)
+	}
+	r.Failure.HTTPStatus = 0
+	if r.Validate() == nil {
+		t.Fatal("refresh without an observed rejection")
+	}
+	r.Failure.HTTPStatus = 403
 	r.Evidence = PossiblyExecuted
 	if r.Validate() == nil {
 		t.Fatal("refresh after uncertain execution")

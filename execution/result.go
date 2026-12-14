@@ -43,7 +43,9 @@ func (r Result) Validate() error {
 				return errors.New("invalid account disablement")
 			}
 		case RefreshRequired:
-			if r.Status != Failed || f.Scope != ScopeAccount || r.Evidence != Rejected || (f.HTTPStatus != 401 && f.HTTPStatus != 403) {
+			// An OAuth HTTP request can be rejected directly, or during a
+			// WebSocket upgrade before the generation frame was sent.
+			if r.Status != Failed || f.Scope != ScopeAccount || (r.Evidence != Rejected && r.Evidence != NotSent) || (f.HTTPStatus != 401 && f.HTTPStatus != 403) {
 				return errors.New("invalid OAuth refresh request")
 			}
 		case ModelAccessDenied:
