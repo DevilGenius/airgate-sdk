@@ -9,14 +9,26 @@ import (
 
 const MaxSSEFrame = 4 << 20
 
+// MaxMediaBody includes the JSON/base64 representation, not decoded pixels.
+const MaxMediaBody = 96 << 20
+
 // SSEReader frames upstream HTTP generation streams. Terminal semantics and
 // metering are protocol-specific; a transport EOF never implies completion.
-type SSEReader struct{ lines *bufio.Scanner }
+type SSEReader struct {
+	lines *bufio.Scanner
+	limit int
+}
 
-func NewSSEReader(r io.Reader) *SSEReader {
+func NewSSEReader(r io.Reader) *SSEReader { return newSSEReader(r, MaxSSEFrame) }
+
+// NewMediaSSEReader allows one inline image in a Responses event without
+// increasing the default frame budget for text-only streams.
+func NewMediaSSEReader(r io.Reader) *SSEReader { return newSSEReader(r, MaxMediaBody) }
+
+func newSSEReader(r io.Reader, limit int) *SSEReader {
 	s := bufio.NewScanner(r)
-	s.Buffer(make([]byte, 64<<10), MaxSSEFrame)
-	return &SSEReader{lines: s}
+	s.Buffer(make([]byte, 64<<10), limit)
+	return &SSEReader{lines: s, limit: limit}
 }
 
 // Read returns one complete LF-normalized frame including metadata, and the
@@ -24,7 +36,7 @@ func NewSSEReader(r io.Reader) *SSEReader {
 func (r *SSEReader) Read() (frame, data []byte, err error) {
 	for r.lines.Scan() {
 		line := r.lines.Bytes()
-		if len(frame)+len(line)+1 > MaxSSEFrame {
+		if len(frame)+len(line)+1 > r.limit {
 			return nil, nil, errors.New("SSE event exceeds limit")
 		}
 		if len(line) == 0 && len(frame) == 0 {

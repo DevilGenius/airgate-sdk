@@ -31,7 +31,7 @@ func TestGenerationPrimitiveSurface(t *testing.T) {
 					continue
 				}
 				switch d.Name.Name {
-				case "HTTPPaths", "OutputLimit", "TokenMeter", "NewSSEReader", "SSEData", "Read":
+				case "HTTPPaths", "OutputLimit", "TokenMeter", "NewSSEReader", "NewMediaSSEReader", "SSEData", "Read":
 				default:
 					t.Errorf("%s: review new SDK generation operation %s; protocol conversion belongs in Bridge", file, d.Name)
 				}
