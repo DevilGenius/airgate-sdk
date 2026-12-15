@@ -159,6 +159,7 @@ func Serve(impl interface{}) {
 		panic(fmt.Sprintf("airgate-sdk: Serve() 收到未知的插件类型 %T，支持的类型: GatewayPlugin, ExtensionPlugin, MiddlewarePlugin", impl))
 	}
 
+	defer sdk.FlushLogs()
 	goplugin.Serve(&goplugin.ServeConfig{
 		HandshakeConfig: Handshake,
 		Plugins:         pluginMap,

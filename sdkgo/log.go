@@ -2,6 +2,7 @@ package sdk
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -40,6 +41,7 @@ const (
 var (
 	currentFormat string
 	formatMu      sync.RWMutex
+	stdoutQueue   *logQueue
 )
 
 // InitLogger 初始化全局 slog。
@@ -48,24 +50,44 @@ var (
 // text 格式且 stdout 是 TTY 时自动启用 ANSI 颜色（按等级染色 + request_id 高亮）；
 // 重定向到文件 / 管道、或设置 NO_COLOR=1 时自动退化为纯文本。
 func InitLogger(module, level, format string) {
-	lvl := parseLevel(level)
+	initLogger(module, level, format, false)
+}
 
+// InitAsyncLogger 供长期运行的服务在启动检查、插件 stdio 握手完成后调用。
+// 日志在调用方格式化，后台批量输出；进程正常退出前调用 FlushLogs。
+func InitAsyncLogger(module, level, format string) {
+	initLogger(module, level, format, true)
+}
+
+func initLogger(module, level, format string, async bool) {
+	lvl := parseLevel(level)
 	if format == "" {
 		format = "text"
 	}
-
-	var handler slog.Handler
-	if format == "json" {
-		handler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: lvl})
-	} else {
-		handler = newPrettyHandler(os.Stdout, lvl, shouldColor(os.Stdout))
+	color := format != "json" && shouldColor(os.Stdout)
+	makeHandler := func(out io.Writer) slog.Handler {
+		if format == "json" {
+			return slog.NewJSONHandler(out, &slog.HandlerOptions{Level: lvl})
+		}
+		return newPrettyHandler(out, lvl, color)
 	}
 
-	slog.SetDefault(slog.New(handler).With("module", module))
-
 	formatMu.Lock()
+	defer formatMu.Unlock()
+	var handler slog.Handler
+	if async {
+		if stdoutQueue == nil {
+			stdoutQueue = &logQueue{out: os.Stdout}
+		}
+		handler = priorityHandler{
+			regular: makeHandler(logSink{queue: stdoutQueue}),
+			urgent:  makeHandler(logSink{queue: stdoutQueue, urgent: true}),
+		}
+	} else {
+		handler = makeHandler(os.Stdout)
+	}
+	slog.SetDefault(slog.New(handler).With("module", module))
 	currentFormat = format
-	formatMu.Unlock()
 }
 
 // LogFormat 返回当前日志格式。

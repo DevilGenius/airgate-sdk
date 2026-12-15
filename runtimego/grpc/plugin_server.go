@@ -124,10 +124,9 @@ func (s *PluginGRPCServer) GetInfo(_ context.Context, _ *pb.Empty) (*pb.PluginIn
 func (s *PluginGRPCServer) Init(_ context.Context, req *pb.InitRequest) (*pb.Empty, error) {
 	info := s.Impl.Info()
 
-	// 用 Core 传来的 log_level 重新初始化日志级别
-	if req.LogLevel != "" {
-		sdk.InitLogger("plugin."+info.ID, req.LogLevel, sdk.LogFormat())
-	}
+	// go-plugin redirects stdout after the handshake. Bind the async writer
+	// here, not in Serve before stdout has switched to the plugin pipe.
+	sdk.InitAsyncLogger("plugin."+info.ID, req.LogLevel, sdk.LogFormat())
 
 	slog.Info("plugin_init_start", sdk.LogFieldPluginID, info.ID)
 
@@ -141,6 +140,7 @@ func (s *PluginGRPCServer) Init(_ context.Context, req *pb.InitRequest) (*pb.Emp
 			sdk.LogFieldPluginID, info.ID,
 			sdk.LogFieldError, err,
 		)
+		sdk.FlushLogs()
 		return nil, err
 	}
 	slog.Info("plugin_init_completed", sdk.LogFieldPluginID, info.ID)
@@ -166,12 +166,14 @@ func (s *PluginGRPCServer) Start(ctx context.Context, _ *pb.Empty) (*pb.Empty, e
 			sdk.LogFieldPluginID, info.ID,
 			sdk.LogFieldError, err,
 		)
+		sdk.FlushLogs()
 		return nil, err
 	}
 	return &pb.Empty{}, nil
 }
 
 func (s *PluginGRPCServer) Stop(ctx context.Context, _ *pb.Empty) (*pb.Empty, error) {
+	defer sdk.FlushLogs()
 	info := s.Impl.Info()
 	slog.Info("plugin_stop", sdk.LogFieldPluginID, info.ID)
 	if err := s.Impl.Stop(ctx); err != nil {
