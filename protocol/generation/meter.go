@@ -10,6 +10,7 @@ import (
 const (
 	ChatTokens         = "openai.api.tokens"
 	MessagesTokens     = "claude.messages.tokens"
+	GeminiTokens       = "google.gemini.tokens"
 	DefaultServiceTier = "default"
 )
 
@@ -26,6 +27,10 @@ func TokenMeter(id protocol.ID) metering.Scheme {
 		return metering.Scheme{ID: MessagesTokens, Version: 1, Dimensions: metering.TokenDimensions(),
 			OptionalDimensions: []string{metering.SearchRequests, metering.WebFetchRequests},
 			CacheTTL:           &metering.CacheTTL{Values: []int64{300, 3600}, Default: 300}}
+	case "gemini":
+		return metering.Scheme{ID: GeminiTokens, Version: 1, Dimensions: metering.TokenDimensions(),
+			OptionalDimensions: []string{metering.OutputImages, metering.SearchRequests, metering.CodeInterpreterCalls},
+			Observations:       []string{"reasoning_tokens", "total_tokens"}}
 	default:
 		return metering.Scheme{}
 	}

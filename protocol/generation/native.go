@@ -20,6 +20,8 @@ func HTTPPaths(id protocol.ID) []string {
 		return []string{"/v1/responses", "/responses"}
 	case "messages":
 		return []string{"/v1/messages"}
+	case "gemini":
+		return []string{"/v1beta/models/:generateContent", "/v1beta/models/:streamGenerateContent"}
 	default:
 		return nil
 	}
