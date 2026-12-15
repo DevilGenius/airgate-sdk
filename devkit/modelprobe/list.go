@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/DevilGenius/airgate-sdk/execution"
 )
 
 // Handle serves the gateway's internal accounts/models action. Authentication
@@ -60,11 +62,12 @@ func Handle(ctx context.Context, method string, body []byte, defaultURL string, 
 		authorize(req.Header, strings.TrimSpace(input.Key))
 		resp, err := client.Do(req)
 		if err != nil {
-			return http.StatusBadGateway, nil, nil, nil
+			return execution.MaintenanceFromError(err).Response(http.StatusBadGateway)
 		}
 		if resp.StatusCode != http.StatusOK {
+			failure := execution.MaintenanceFromResult(execution.ReadHTTPFailure(resp))
 			_ = resp.Body.Close()
-			return resp.StatusCode, nil, nil, nil
+			return failure.Response(resp.StatusCode)
 		}
 		data, err := io.ReadAll(io.LimitReader(resp.Body, remaining+1))
 		_ = resp.Body.Close()
@@ -79,7 +82,7 @@ func Handle(ctx context.Context, method string, body []byte, defaultURL string, 
 			LastID  string `json:"last_id"`
 		}
 		if err != nil || remaining < 0 || json.Unmarshal(data, &result) != nil || result.Data == nil {
-			return http.StatusBadGateway, nil, nil, nil
+			return execution.MaintenanceLocal(execution.MaintenanceInvalidResponse).Response(http.StatusBadGateway)
 		}
 		for _, row := range result.Data {
 			id := strings.TrimSpace(row.ID)
@@ -101,12 +104,12 @@ func Handle(ctx context.Context, method string, body []byte, defaultURL string, 
 			return http.StatusOK, nil, payload, err
 		}
 		if result.LastID == "" || cursors[result.LastID] {
-			return http.StatusBadGateway, nil, nil, nil
+			return execution.MaintenanceLocal(execution.MaintenanceInvalidResponse).Response(http.StatusBadGateway)
 		}
 		cursors[result.LastID] = true
 		endpoint.RawQuery = url.Values{"after_id": {result.LastID}}.Encode()
 	}
-	return http.StatusBadGateway, nil, nil, nil
+	return execution.MaintenanceLocal(execution.MaintenanceInvalidResponse).Response(http.StatusBadGateway)
 }
 
 type model struct {

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/DevilGenius/airgate-sdk/execution"
 )
 
 func TestModelList(t *testing.T) {
@@ -58,8 +60,16 @@ func TestModelListFailuresAndEmpty(t *testing.T) {
 	} {
 		body, _ := json.Marshal(map[string]string{"base_url": server.URL + "/" + tc.path, "api_key": tc.key, "proxy_url": tc.proxy})
 		status, _, payload, err := Handle(t.Context(), http.MethodPost, body, "", func(http.Header, string) {})
-		if err != nil || status != tc.status || status != 200 && len(payload) > 0 || status == 200 && string(payload) != "[]" {
+		if err != nil || status != tc.status || status == 200 && string(payload) != "[]" {
 			t.Fatalf("%s: %d %q %v", tc.path, status, payload, err)
+		}
+		if status != 200 && status != 400 {
+			var result struct {
+				Failure *execution.MaintenanceFailure `json:"failure"`
+			}
+			if json.Unmarshal(payload, &result) != nil || result.Failure == nil || status == 418 && string(result.Failure.Diagnostic) != "private error\n" {
+				t.Fatalf("%s: missing internal diagnostic", tc.path)
+			}
 		}
 	}
 	ctx, cancel := context.WithCancel(t.Context())
