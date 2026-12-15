@@ -4,11 +4,11 @@ package airgate.execution.v1;
 
 option go_package = "github.com/DevilGenius/airgate-sdk/protocol/proto";
 
-// JSON contains only version-1 SDK contracts. Raw bodies/chunks remain bytes;
-// the transport never interprets concrete provider protocols.
+// Execute accepts one request. Half-close cancels upstream work while the
+// response stream remains open for checkpoints and the terminal result.
 service ExecutionService {
   rpc Describe(ExecutionDescribeRequest) returns (ExecutionDescription);
-  rpc Execute(ExecutionRequest) returns (stream ExecutionFrame);
+  rpc Execute(stream ExecutionRequest) returns (stream ExecutionFrame);
 }
 
 message ExecutionDescribeRequest {}
@@ -21,9 +21,10 @@ message ExecutionFrame {
   oneof value {
     bytes native_chunk = 1;
     bytes semantic_json = 2;
-    bytes result_json = 3;
+    // Cumulative facts before the associated output, never an extra charge.
+    bytes checkpoint_json = 3;
+    bytes result_json = 4;
   }
   // Optional bounded provider diagnostic, only alongside a failed result_json.
-  // Never a native output chunk or part of the journaled JSON contract.
-  bytes upstream_error_body = 4;
+  bytes upstream_error_body = 5;
 }

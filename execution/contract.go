@@ -168,11 +168,40 @@ type Result struct {
 	Continuation *Continuation
 }
 
-// Sink belongs to Core. A successful write can commit the client response;
-// provider code cannot reset commitment or write after Execute returns.
+// Snapshot is a replacement, not a delta. Completed describes the upstream,
+// never successful delivery. A snapshot grants no retry or continuation.
+type Snapshot struct {
+	Usage     *metering.Measurement
+	Timing    Timing
+	Completed bool
+}
+
+func (r Result) Snapshot(completed bool) Snapshot {
+	return Snapshot{Usage: r.Usage, Timing: r.Timing, Completed: completed}
+}
+
+// Interrupted retains confirmed facts when the terminal result is missing or invalid.
+func (s Snapshot) Interrupted() Result {
+	r := Result{Usage: s.Usage, Timing: s.Timing, Status: Completed, Evidence: Executed}
+	if !s.Completed {
+		r.Status, r.Evidence = Failed, PossiblyExecuted
+		r.Failure = &Failure{Class: Transient, Message: "execution interrupted"}
+	}
+	return r
+}
+
+// Sink belongs to Core. Checkpoint each new measurement before related output,
+// and report completion before the first byte of a final document or event.
+// Snapshots are borrowed for the duration of the call. Stop on either error.
 type Sink interface {
+	Checkpoint(context.Context, Snapshot) error
 	Emit(context.Context, protocol.Output) error
 }
+
+// DiscardCheckpoints is for local consumers without a durable attempt journal.
+type DiscardCheckpoints struct{}
+
+func (DiscardCheckpoints) Checkpoint(context.Context, Snapshot) error { return nil }
 
 type Executor interface {
 	Describe(context.Context) (Description, error)

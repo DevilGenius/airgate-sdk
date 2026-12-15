@@ -27,11 +27,11 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// JSON contains only version-1 SDK contracts. Raw bodies/chunks remain bytes;
-// the transport never interprets concrete provider protocols.
+// Execute accepts one request. Half-close cancels upstream work while the
+// response stream remains open for checkpoints and the terminal result.
 type ExecutionServiceClient interface {
 	Describe(ctx context.Context, in *ExecutionDescribeRequest, opts ...grpc.CallOption) (*ExecutionDescription, error)
-	Execute(ctx context.Context, in *ExecutionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExecutionFrame], error)
+	Execute(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ExecutionRequest, ExecutionFrame], error)
 }
 
 type executionServiceClient struct {
@@ -52,34 +52,28 @@ func (c *executionServiceClient) Describe(ctx context.Context, in *ExecutionDesc
 	return out, nil
 }
 
-func (c *executionServiceClient) Execute(ctx context.Context, in *ExecutionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExecutionFrame], error) {
+func (c *executionServiceClient) Execute(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ExecutionRequest, ExecutionFrame], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &ExecutionService_ServiceDesc.Streams[0], ExecutionService_Execute_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	x := &grpc.GenericClientStream[ExecutionRequest, ExecutionFrame]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
 	return x, nil
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ExecutionService_ExecuteClient = grpc.ServerStreamingClient[ExecutionFrame]
+type ExecutionService_ExecuteClient = grpc.BidiStreamingClient[ExecutionRequest, ExecutionFrame]
 
 // ExecutionServiceServer is the server API for ExecutionService service.
 // All implementations must embed UnimplementedExecutionServiceServer
 // for forward compatibility.
 //
-// JSON contains only version-1 SDK contracts. Raw bodies/chunks remain bytes;
-// the transport never interprets concrete provider protocols.
+// Execute accepts one request. Half-close cancels upstream work while the
+// response stream remains open for checkpoints and the terminal result.
 type ExecutionServiceServer interface {
 	Describe(context.Context, *ExecutionDescribeRequest) (*ExecutionDescription, error)
-	Execute(*ExecutionRequest, grpc.ServerStreamingServer[ExecutionFrame]) error
+	Execute(grpc.BidiStreamingServer[ExecutionRequest, ExecutionFrame]) error
 	mustEmbedUnimplementedExecutionServiceServer()
 }
 
@@ -93,7 +87,7 @@ type UnimplementedExecutionServiceServer struct{}
 func (UnimplementedExecutionServiceServer) Describe(context.Context, *ExecutionDescribeRequest) (*ExecutionDescription, error) {
 	return nil, status.Error(codes.Unimplemented, "method Describe not implemented")
 }
-func (UnimplementedExecutionServiceServer) Execute(*ExecutionRequest, grpc.ServerStreamingServer[ExecutionFrame]) error {
+func (UnimplementedExecutionServiceServer) Execute(grpc.BidiStreamingServer[ExecutionRequest, ExecutionFrame]) error {
 	return status.Error(codes.Unimplemented, "method Execute not implemented")
 }
 func (UnimplementedExecutionServiceServer) mustEmbedUnimplementedExecutionServiceServer() {}
@@ -136,15 +130,11 @@ func _ExecutionService_Describe_Handler(srv interface{}, ctx context.Context, de
 }
 
 func _ExecutionService_Execute_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(ExecutionRequest)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
-	}
-	return srv.(ExecutionServiceServer).Execute(m, &grpc.GenericServerStream[ExecutionRequest, ExecutionFrame]{ServerStream: stream})
+	return srv.(ExecutionServiceServer).Execute(&grpc.GenericServerStream[ExecutionRequest, ExecutionFrame]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ExecutionService_ExecuteServer = grpc.ServerStreamingServer[ExecutionFrame]
+type ExecutionService_ExecuteServer = grpc.BidiStreamingServer[ExecutionRequest, ExecutionFrame]
 
 // ExecutionService_ServiceDesc is the grpc.ServiceDesc for ExecutionService service.
 // It's only intended for direct use with grpc.RegisterService,
@@ -163,6 +153,7 @@ var ExecutionService_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "Execute",
 			Handler:       _ExecutionService_Execute_Handler,
 			ServerStreams: true,
+			ClientStreams: true,
 		},
 	},
 	Metadata: "execution.proto",

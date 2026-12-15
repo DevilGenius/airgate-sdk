@@ -159,11 +159,11 @@ type ExecutionFrame struct {
 	//
 	//	*ExecutionFrame_NativeChunk
 	//	*ExecutionFrame_SemanticJson
+	//	*ExecutionFrame_CheckpointJson
 	//	*ExecutionFrame_ResultJson
 	Value isExecutionFrame_Value `protobuf_oneof:"value"`
 	// Optional bounded provider diagnostic, only alongside a failed result_json.
-	// Never a native output chunk or part of the journaled JSON contract.
-	UpstreamErrorBody []byte `protobuf:"bytes,4,opt,name=upstream_error_body,json=upstreamErrorBody,proto3" json:"upstream_error_body,omitempty"`
+	UpstreamErrorBody []byte `protobuf:"bytes,5,opt,name=upstream_error_body,json=upstreamErrorBody,proto3" json:"upstream_error_body,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -223,6 +223,15 @@ func (x *ExecutionFrame) GetSemanticJson() []byte {
 	return nil
 }
 
+func (x *ExecutionFrame) GetCheckpointJson() []byte {
+	if x != nil {
+		if x, ok := x.Value.(*ExecutionFrame_CheckpointJson); ok {
+			return x.CheckpointJson
+		}
+	}
+	return nil
+}
+
 func (x *ExecutionFrame) GetResultJson() []byte {
 	if x != nil {
 		if x, ok := x.Value.(*ExecutionFrame_ResultJson); ok {
@@ -251,13 +260,20 @@ type ExecutionFrame_SemanticJson struct {
 	SemanticJson []byte `protobuf:"bytes,2,opt,name=semantic_json,json=semanticJson,proto3,oneof"`
 }
 
+type ExecutionFrame_CheckpointJson struct {
+	// Cumulative facts before the associated output, never an extra charge.
+	CheckpointJson []byte `protobuf:"bytes,3,opt,name=checkpoint_json,json=checkpointJson,proto3,oneof"`
+}
+
 type ExecutionFrame_ResultJson struct {
-	ResultJson []byte `protobuf:"bytes,3,opt,name=result_json,json=resultJson,proto3,oneof"`
+	ResultJson []byte `protobuf:"bytes,4,opt,name=result_json,json=resultJson,proto3,oneof"`
 }
 
 func (*ExecutionFrame_NativeChunk) isExecutionFrame_Value() {}
 
 func (*ExecutionFrame_SemanticJson) isExecutionFrame_Value() {}
+
+func (*ExecutionFrame_CheckpointJson) isExecutionFrame_Value() {}
 
 func (*ExecutionFrame_ResultJson) isExecutionFrame_Value() {}
 
@@ -273,17 +289,18 @@ const file_execution_proto_rawDesc = "" +
 	"\x04json\x18\x01 \x01(\fR\x04json\x12$\n" +
 	"\vnative_body\x18\x02 \x01(\fH\x00R\n" +
 	"nativeBody\x88\x01\x01B\x0e\n" +
-	"\f_native_body\"\xb8\x01\n" +
+	"\f_native_body\"\xe3\x01\n" +
 	"\x0eExecutionFrame\x12#\n" +
 	"\fnative_chunk\x18\x01 \x01(\fH\x00R\vnativeChunk\x12%\n" +
-	"\rsemantic_json\x18\x02 \x01(\fH\x00R\fsemanticJson\x12!\n" +
-	"\vresult_json\x18\x03 \x01(\fH\x00R\n" +
+	"\rsemantic_json\x18\x02 \x01(\fH\x00R\fsemanticJson\x12)\n" +
+	"\x0fcheckpoint_json\x18\x03 \x01(\fH\x00R\x0echeckpointJson\x12!\n" +
+	"\vresult_json\x18\x04 \x01(\fH\x00R\n" +
 	"resultJson\x12.\n" +
-	"\x13upstream_error_body\x18\x04 \x01(\fR\x11upstreamErrorBodyB\a\n" +
-	"\x05value2\xd5\x01\n" +
+	"\x13upstream_error_body\x18\x05 \x01(\fR\x11upstreamErrorBodyB\a\n" +
+	"\x05value2\xd7\x01\n" +
 	"\x10ExecutionService\x12f\n" +
-	"\bDescribe\x12..airgate.execution.v1.ExecutionDescribeRequest\x1a*.airgate.execution.v1.ExecutionDescription\x12Y\n" +
-	"\aExecute\x12&.airgate.execution.v1.ExecutionRequest\x1a$.airgate.execution.v1.ExecutionFrame0\x01B3Z1github.com/DevilGenius/airgate-sdk/protocol/protob\x06proto3"
+	"\bDescribe\x12..airgate.execution.v1.ExecutionDescribeRequest\x1a*.airgate.execution.v1.ExecutionDescription\x12[\n" +
+	"\aExecute\x12&.airgate.execution.v1.ExecutionRequest\x1a$.airgate.execution.v1.ExecutionFrame(\x010\x01B3Z1github.com/DevilGenius/airgate-sdk/protocol/protob\x06proto3"
 
 var (
 	file_execution_proto_rawDescOnce sync.Once
@@ -325,6 +342,7 @@ func file_execution_proto_init() {
 	file_execution_proto_msgTypes[3].OneofWrappers = []any{
 		(*ExecutionFrame_NativeChunk)(nil),
 		(*ExecutionFrame_SemanticJson)(nil),
+		(*ExecutionFrame_CheckpointJson)(nil),
 		(*ExecutionFrame_ResultJson)(nil),
 	}
 	type x struct{}

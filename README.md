@@ -158,6 +158,9 @@ func (g *Gateway) Execute(ctx context.Context, req execution.Request, sink execu
     if err != nil || result.Status != execution.Completed {
         return result, err
     }
+    if err := sink.Checkpoint(ctx, result.Snapshot(true)); err != nil {
+        return result, err
+    }
     err = sink.Emit(ctx, protocol.Output{Native: &protocol.RawChunk{Data: document}})
     return result, err // 即使客户端写入失败，也保留已确认用量。
 }
@@ -206,6 +209,8 @@ Core 启动插件子进程
 - 生成请求统一使用 `ExecutionService.Describe` / `Execute`。入站双向 WebSocket 会话和账号校验是独立能力，不是备用生成入口。
 - 上下文超限是失败分类，不是重试指令。只有明确未发送或执行前被拒绝、没有用量、未提交输出且预算允许时，Core 才能授权下一次尝试。无法确定是否执行时不得推断为未发送。
 - 插件上报 `metering.Measurement`，不提供价格或扣费指令。Core 按请求捕获的路由配置计费。
+- `airgate.execution.v1` 使用双向流。Core 只发送一次请求，取消或交付失败时半关闭请求方向，通知插件停止上游工作，并最多再等 2 秒接收终态。`Execute` 可同时返回已确认用量和交付错误。调用方应保留用量，不得据此认定交付成功或授权重试。
+- 新的累计用量在对应输出前用 `sink.Checkpoint(ctx, result.Snapshot(false))` 上报，即使该事件不对外展示。上游完成后，在最终文档或终态事件的首字节之前上报一次 `result.Snapshot(true)`。快照覆盖而不累加，`Completed` 表示上游完成，与 `Usage.Complete` 是否完整无关。插件仍须返回一致的 `Result`；检查点或输出失败应立即停止并返回已知事实。Core 在交付对应输出前持久化检查点，最终计价只在尝试结束时执行。
 - 账号管理和使用记录 UI 由插件提供静态资源，Core 只加载页面、插槽和插件 API 代理，不解释平台字段。
 - Middleware、扩展路由、后台任务、事件订阅、异步任务处理都属于插件显式暴露的能力；没有暴露就不会被 Core 调度。
 - Extension 插件做独立业务扩展，业务入口来自页面、插件 API、后台任务或事件，不应绕过 Core 直接访问核心业务库；需要 Core 能力时通过 `Host.Invoke` 或 `Host.InvokeStream` 回调。

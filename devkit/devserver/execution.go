@@ -130,6 +130,7 @@ func devInterface(d execution.Description, kind, path string) (protocol.Interfac
 }
 
 type devSink struct {
+	execution.DiscardCheckpoints
 	w                 http.ResponseWriter
 	stream, committed bool
 	body              bytes.Buffer

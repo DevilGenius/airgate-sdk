@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"sync"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -18,6 +19,7 @@ import (
 
 const executionJSONLimit = 16 << 20
 const executionChunkLimit = 1 << 20
+const executionDrainTimeout = 2 * time.Second
 
 func decodeExecution(data []byte, value any) error {
 	if len(data) == 0 || len(data) > executionJSONLimit {
@@ -57,9 +59,13 @@ func (s *ExecutionServer) Describe(ctx context.Context, _ *pb.ExecutionDescribeR
 	return &pb.ExecutionDescription{Json: b}, err
 }
 
-func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerStreamingServer[pb.ExecutionFrame]) error {
+func (s *ExecutionServer) Execute(stream grpc.BidiStreamingServer[pb.ExecutionRequest, pb.ExecutionFrame]) error {
 	if s.Executor == nil {
 		return status.Error(codes.Unimplemented, execution.ErrNotImplemented.Error())
+	}
+	wire, err := stream.Recv()
+	if err != nil {
+		return err
 	}
 	var req execution.Request
 	if err := decodeExecution(wire.Json, &req); err != nil {
@@ -73,7 +79,7 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 	} else if req.Input.Native != nil {
 		return status.Error(codes.InvalidArgument, "missing native body")
 	}
-	if err := req.Interface.Validate(); err != nil {
+	if err := req.Validate(); err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	if err := req.Input.Validate(); err != nil {
@@ -87,20 +93,28 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 	}
 	ctx, cancel := context.WithDeadline(stream.Context(), req.Deadline)
 	defer cancel()
+	// A half-close cancels only the provider. The sole receiver also stops
+	// the provider on any unexpected second request; never dispatch it.
+	go func() {
+		_, _ = stream.Recv()
+		cancel()
+	}()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	mode, _ := req.Input.Mode()
 	sink := &executionStreamSink{ctx: ctx, stream: stream, mode: mode}
 	defer sink.close()
 	result, executeErr := s.Executor.Execute(ctx, req, sink)
 	sink.close()
-	if sink.err != nil {
-		return sink.err
-	}
 	body := result.UpstreamErrorBody()
+	// A delivery error is returned separately. Do not rewrite a confirmed
+	// upstream result merely because the executor propagated Emit's error.
+	if sink.err != nil && result.Evidence == execution.Executed && result.Validate() == nil && errors.Is(executeErr, sink.err) {
+		executeErr = nil
+	}
 	if executeErr != nil {
-		// Preserve reported usage even if execution returned an error. An error
-		// never proves NotSent and must not enable automatic replay/refund.
-		// Only a previously valid, explicitly classified failure may contribute
-		// health facts. An execution error always removes permission to replay.
+		// Keep usage, but only a previously valid failure can supply health facts.
 		classified := result.Status == execution.Failed && result.Validate() == nil
 		result.Status = execution.Failed
 		result.Evidence = execution.PossiblyExecuted
@@ -123,20 +137,59 @@ func (s *ExecutionServer) Execute(wire *pb.ExecutionRequest, stream grpc.ServerS
 	if err != nil {
 		return err
 	}
+	if sink.sendErr != nil {
+		// A failed gRPC Send is terminal. Earlier checkpoints are already
+		// independent of this write; never attempt a second Send on failure.
+		return sink.sendErr
+	}
 	frame := &pb.ExecutionFrame{Value: &pb.ExecutionFrame_ResultJson{ResultJson: b}}
 	if result.Status == execution.Failed {
 		frame.UpstreamErrorBody = body
 	}
-	return stream.Send(frame)
+	if err := stream.Send(frame); err != nil {
+		return err
+	}
+	// A local output failure must not turn into a successful execution.
+	return sink.err
 }
 
 type executionStreamSink struct {
-	mu     sync.Mutex
-	ctx    context.Context
-	stream grpc.ServerStreamingServer[pb.ExecutionFrame]
-	mode   protocol.Mode
-	closed bool
-	err    error
+	mu        sync.Mutex
+	ctx       context.Context
+	stream    grpc.ServerStreamingServer[pb.ExecutionFrame]
+	mode      protocol.Mode
+	closed    bool
+	err       error
+	sendErr   error
+	completed bool
+}
+
+func (s *executionStreamSink) send(frame *pb.ExecutionFrame) error {
+	s.sendErr = s.stream.Send(frame)
+	return s.sendErr
+}
+
+func (s *executionStreamSink) Checkpoint(_ context.Context, snapshot execution.Snapshot) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return errors.New("execution output closed")
+	}
+	if s.err != nil {
+		return s.err
+	}
+	if s.completed || (!snapshot.Completed && snapshot.Usage == nil) {
+		s.err = errors.New("invalid execution checkpoint")
+		return s.err
+	}
+	// Checkpoints carry known facts, not new work: they may outlive the
+	// provider context while the client drains the response stream.
+	b, err := encodeExecution(snapshot)
+	if err == nil {
+		err = s.send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_CheckpointJson{CheckpointJson: b}})
+	}
+	s.completed, s.err = snapshot.Completed, err
+	return err
 }
 
 func (s *executionStreamSink) close() { s.mu.Lock(); s.closed = true; s.mu.Unlock() }
@@ -170,7 +223,10 @@ func (s *executionStreamSink) Emit(_ context.Context, out protocol.Output) error
 		data := out.Native.Data
 		for len(data) > 0 {
 			n := min(len(data), executionChunkLimit)
-			s.err = s.stream.Send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_NativeChunk{NativeChunk: data[:n]}})
+			if s.err = s.ctx.Err(); s.err != nil {
+				return s.err
+			}
+			s.err = s.send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_NativeChunk{NativeChunk: data[:n]}})
 			if s.err != nil {
 				return s.err
 			}
@@ -180,7 +236,7 @@ func (s *executionStreamSink) Emit(_ context.Context, out protocol.Output) error
 	}
 	b, err := encodeExecution(out.Semantic)
 	if err == nil {
-		err = s.stream.Send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_SemanticJson{SemanticJson: b}})
+		err = s.send(&pb.ExecutionFrame{Value: &pb.ExecutionFrame_SemanticJson{SemanticJson: b}})
 	}
 	s.err = err
 	return err
@@ -218,8 +274,17 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 	if sink == nil {
 		return result, errors.New("execution sink missing")
 	}
+	if err := ctx.Err(); err != nil {
+		return result, status.FromContextError(err).Err()
+	}
+	if req.Deadline.IsZero() {
+		return result, status.Error(codes.InvalidArgument, "execution deadline required")
+	}
 	if err := req.Input.Validate(); err != nil {
 		return result, err
+	}
+	if deadline, ok := ctx.Deadline(); ok && deadline.Before(req.Deadline) {
+		req.Deadline = deadline
 	}
 	mode, _ := req.Input.Mode()
 	wire := &pb.ExecutionRequest{}
@@ -235,23 +300,50 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 		return result, err
 	}
 	wire.Json = b
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	stream, err := c.client.Execute(ctx, wire)
+	ctx, abort := context.WithDeadline(ctx, req.Deadline)
+	defer abort()
+	if err := ctx.Err(); err != nil {
+		return result, status.FromContextError(err).Err()
+	}
+	// Dispatch is cancellable. After the only Send, cancellation closes the
+	// request half instead of destroying the response half. Never race Send
+	// with CloseSend, or let a non-cooperative provider block cleanup forever.
+	rpc, closeRPC := context.WithCancel(context.WithoutCancel(ctx))
+	defer closeRPC()
+	stopStart := context.AfterFunc(ctx, closeRPC)
+	stream, err := c.client.Execute(rpc)
+	if err == nil {
+		err = stream.Send(wire)
+	}
+	stopStart()
 	if err != nil {
 		return result, err
 	}
-	finished, emitted := false, false
+	stopDrain := context.AfterFunc(ctx, func() {
+		timer := time.AfterFunc(executionDrainTimeout, closeRPC)
+		defer timer.Stop()
+		_ = stream.CloseSend()
+		<-rpc.Done()
+	})
+	defer stopDrain()
+	return receiveExecution(ctx, abort, stream, mode, sink)
+}
+
+func receiveExecution(ctx context.Context, abort context.CancelFunc, stream grpc.BidiStreamingClient[pb.ExecutionRequest, pb.ExecutionFrame], mode protocol.Mode, sink execution.Sink) (result execution.Result, err error) {
+	var deliveryErr error
+	defer func() {
+		if deliveryErr != nil {
+			err = deliveryErr
+		} else if ctx.Err() != nil {
+			err = status.FromContextError(ctx.Err()).Err()
+		}
+	}()
+	var latest execution.Snapshot
+	finished, emitted, finalOutput := false, false, false
 	for {
 		frame, err := stream.Recv()
 		if err == io.EOF && finished {
-			if emitted && (result.Evidence == execution.NotSent || result.Evidence == execution.Rejected) {
-				// A contradictory terminal frame cannot authorize replay, even
-				// when the consumer buffered output without committing it.
-				result.Evidence = execution.PossiblyExecuted
-				return result, errors.New("execution reported no send after emitting output")
-			}
-			return result, result.Validate()
+			return result, nil
 		}
 		if err != nil {
 			return result, err
@@ -261,14 +353,38 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 		}
 		var out protocol.Output
 		switch v := frame.Value.(type) {
-		case *pb.ExecutionFrame_ResultJson:
-			if err := decodeExecution(v.ResultJson, &result); err != nil {
+		case *pb.ExecutionFrame_CheckpointJson:
+			var snapshot execution.Snapshot
+			if err := decodeExecution(v.CheckpointJson, &snapshot); err != nil {
 				return result, err
 			}
-			if result.Status == execution.Failed && result.Failure != nil && len(frame.UpstreamErrorBody) > 0 {
-				result = result.WithUpstreamError(frame.UpstreamErrorBody)
+			if err := latest.ValidateNext(snapshot); err != nil {
+				return result, err
 			}
-			finished = true
+			latest = snapshot
+			result = snapshot.Interrupted()
+			if deliveryErr == nil {
+				if err := sink.Checkpoint(ctx, snapshot); err != nil {
+					deliveryErr = err
+					abort()
+				}
+			}
+			continue
+		case *pb.ExecutionFrame_ResultJson:
+			terminal, err := decodeTerminal(v.ResultJson, frame.UpstreamErrorBody, emitted)
+			if conflict := latest.ValidateResult(terminal); conflict != nil {
+				return result, conflict
+			}
+			if err != nil {
+				if latest.Completed || latest.Usage != nil {
+					return result, err
+				}
+				return terminal, err
+			}
+			if terminal.Status == execution.Completed && terminal.Usage != nil && emitted && !finalOutput {
+				return terminal, errors.New("metered output missing prior completion checkpoint")
+			}
+			result, finished = terminal, true
 			continue
 		case *pb.ExecutionFrame_NativeChunk:
 			if len(v.NativeChunk) > executionChunkLimit {
@@ -290,9 +406,29 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 		if err := out.Validate(); err != nil {
 			return result, err
 		}
-		emitted = true
-		if err := sink.Emit(ctx, out); err != nil {
-			return result, err
+		emitted, finalOutput = true, latest.Completed
+		if ctx.Err() == nil && deliveryErr == nil {
+			if err := sink.Emit(ctx, out); err != nil {
+				deliveryErr = err
+				abort()
+			}
 		}
 	}
+}
+
+func decodeTerminal(data, body []byte, emitted bool) (execution.Result, error) {
+	var result execution.Result
+	if err := decodeExecution(data, &result); err != nil {
+		return execution.Result{}, err
+	}
+	if result.Status == execution.Failed && result.Failure != nil && len(body) > 0 {
+		result = result.WithUpstreamError(body)
+	}
+	if emitted && (result.Evidence == execution.NotSent || result.Evidence == execution.Rejected) {
+		return result.Snapshot(false).Interrupted(), errors.New("execution reported no send after emitting output")
+	}
+	if err := result.Validate(); err != nil {
+		return result.Snapshot(false).Interrupted(), err
+	}
+	return result, nil
 }
