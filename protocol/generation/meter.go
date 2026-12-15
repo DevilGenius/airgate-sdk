@@ -19,11 +19,13 @@ func TokenMeter(id protocol.ID) metering.Scheme {
 	switch id {
 	case "chat", "responses":
 		return metering.Scheme{ID: ChatTokens, Version: 1, Dimensions: metering.TokenDimensions(),
-			Attributes:   map[string]metering.Attribute{"service_tier": {Values: []string{DefaultServiceTier, "priority", "flex", "scale"}, Default: new(DefaultServiceTier)}},
-			Observations: []string{"reasoning_tokens", "total_tokens", metering.InputImageTokens, metering.OutputImageTokens, metering.InputAudioTokens, metering.OutputAudioTokens, metering.OutputImages, "image_size"}}
+			Attributes:         map[string]metering.Attribute{"service_tier": {Values: []string{DefaultServiceTier, "priority", "flex", "scale"}, Default: new(DefaultServiceTier)}},
+			OptionalDimensions: []string{metering.OutputImages, metering.SearchRequests, metering.FileSearchRequests, metering.CodeInterpreterCalls, metering.MCPCalls},
+			Observations:       []string{"reasoning_tokens", "total_tokens", metering.InputImageTokens, metering.OutputImageTokens, metering.InputAudioTokens, metering.OutputAudioTokens, "image_size"}}
 	case "messages":
 		return metering.Scheme{ID: MessagesTokens, Version: 1, Dimensions: metering.TokenDimensions(),
-			CacheTTL: &metering.CacheTTL{Values: []int64{300, 3600}, Default: 300}}
+			OptionalDimensions: []string{metering.SearchRequests, metering.WebFetchRequests},
+			CacheTTL:           &metering.CacheTTL{Values: []int64{300, 3600}, Default: 300}}
 	default:
 		return metering.Scheme{}
 	}

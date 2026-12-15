@@ -25,18 +25,23 @@ type CacheTTL struct {
 // All combinations of declared attributes are valid. The consumer decides
 // how to represent and bound its compiled price table.
 type Scheme struct {
-	ID           string               `json:"id"`
-	Version      int                  `json:"version"`
-	Dimensions   []string             `json:"dimensions"`
-	Attributes   map[string]Attribute `json:"attributes,omitempty"`
-	Observations []string             `json:"observations,omitempty"`
-	CacheTTL     *CacheTTL            `json:"cache_ttl,omitzero"`
+	ID         string   `json:"id"`
+	Version    int      `json:"version"`
+	Dimensions []string `json:"dimensions"`
+	// Sparse, additive tool counters. Complete implies that absent counters
+	// are zero. Unavailable or ambiguous evidence must make usage incomplete.
+	OptionalDimensions []string             `json:"optional_dimensions,omitempty"`
+	Attributes         map[string]Attribute `json:"attributes,omitempty"`
+	Observations       []string             `json:"observations,omitempty"`
+	CacheTTL           *CacheTTL            `json:"cache_ttl,omitzero"`
 }
 
 // Canonical returns an independent definition for discovery and pricing.
 // Domain order is immaterial; explicit defaults remain part of the identity.
 func (s Scheme) Canonical() Scheme {
 	s.Dimensions = slices.Clone(s.Dimensions)
+	s.OptionalDimensions = slices.Clone(s.OptionalDimensions)
+	slices.Sort(s.OptionalDimensions)
 	s.Observations = slices.Clone(s.Observations)
 	slices.Sort(s.Dimensions)
 	slices.Sort(s.Observations)
@@ -57,13 +62,19 @@ func (s Scheme) Canonical() Scheme {
 }
 
 func (s Scheme) Validate() error {
-	if s.ID == "" || s.Version < 1 || len(s.Dimensions) == 0 || len(s.Dimensions) > 128 {
+	if s.ID == "" || s.Version < 1 || len(s.Dimensions) == 0 || len(s.Dimensions)+len(s.OptionalDimensions) > 128 {
 		return errors.New("invalid metering scheme identity or dimensions")
 	}
 	dimensions := map[string]bool{}
 	for _, d := range s.Dimensions {
 		if d == "" || dimensions[d] {
 			return fmt.Errorf("invalid or duplicate dimension %q", d)
+		}
+		dimensions[d] = true
+	}
+	for _, d := range s.OptionalDimensions {
+		if _, known := ToolForDimension(d); !known || dimensions[d] {
+			return fmt.Errorf("invalid or duplicate optional dimension %q", d)
 		}
 		dimensions[d] = true
 	}
@@ -88,7 +99,7 @@ func (s Scheme) Validate() error {
 	seenObservations := map[string]bool{}
 	for _, name := range s.Observations {
 		_, priced := s.Attributes[name]
-		if name == "" || name == TTLAttribute || priced || seenObservations[name] {
+		if name == "" || name == TTLAttribute || priced || seenObservations[name] || slices.Contains(s.OptionalDimensions, name) {
 			return fmt.Errorf("invalid observation attribute %q", name)
 		}
 		seenObservations[name] = true
