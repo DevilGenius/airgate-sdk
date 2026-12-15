@@ -54,7 +54,7 @@ func (w *streamResponseWriter) Write(data []byte) (int, error) {
 				chunk.Headers[strings.ToLower(k)] = &pb.HeaderValues{Values: v}
 			}
 		}
-		err := checkResponseMessage(chunk)
+		err := checkMessageSize(chunk)
 		if err == nil {
 			err = w.stream.Send(chunk)
 		}
@@ -200,7 +200,7 @@ func (s *ExtensionGRPCServer) HandleRequest(ctx context.Context, req *pb.HttpReq
 		headers[strings.ToLower(key)] = &pb.HeaderValues{Values: value}
 	}
 	response := &pb.HttpResponse{StatusCode: int32(code), Headers: headers, Body: recorder.body}
-	return response, checkResponseMessage(response)
+	return response, checkMessageSize(response)
 }
 
 func (s *ExtensionGRPCServer) HandleStreamRequest(req *pb.HttpRequest, stream pb.ExtensionService_HandleStreamRequestServer) error {

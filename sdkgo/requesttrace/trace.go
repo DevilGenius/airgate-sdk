@@ -1,5 +1,5 @@
-// Package requesttrace provides opt-in raw diagnostics for main upstream requests.
-// Plugins select traced transports; Core owns redaction and persistence.
+// Package requesttrace captures optional raw diagnostics for sdk.ForwardOutcome.
+// ExecutionService does not export these captures to Core.
 package requesttrace
 
 import (
@@ -41,7 +41,8 @@ func fromContext(ctx context.Context) *Capture {
 	return c
 }
 
-// Finish publishes diagnostics only for failed attempts, after all outcome policies.
+// Finish transfers a failed session's snapshot to outcome and releases the
+// collector. Pass nil to discard it. This does not publish an execution trace.
 func (c *Capture) Finish(outcome *sdk.ForwardOutcome, err error) {
 	if c == nil {
 		return
@@ -77,8 +78,8 @@ type Exchange struct {
 	closed   bool
 }
 
-// Record copies raw request bytes and headers. Only Core may persist them,
-// after applying its redaction policy.
+// Record copies raw request bytes and headers into the local capture.
+// Never log or persist a raw capture.
 func Record(ctx context.Context, request sdk.OutboundRequestDiagnostic) *Exchange {
 	return record(ctx, request, false, nil)
 }

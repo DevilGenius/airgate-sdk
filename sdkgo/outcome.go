@@ -131,8 +131,8 @@ type UpstreamResponse struct {
 	Body       []byte
 }
 
-// OutboundRequestDiagnostic is a bounded raw snapshot for internal transport
-// to Core. Core owns redaction before persistence; do not log it directly.
+// OutboundRequestDiagnostic is a raw session diagnostic, not a generation
+// trace. It may contain credentials and must not be logged or persisted as-is.
 type OutboundRequestDiagnostic struct {
 	Transport  string
 	Method     string
@@ -144,8 +144,8 @@ type OutboundRequestDiagnostic struct {
 	BodyOriginalSize int64
 }
 
-// FinalErrorDiagnostic contains optional raw diagnostics for a failed HTTP
-// attempt. It must remain nil for successful attempts.
+// FinalErrorDiagnostic is optional on failed ForwardOutcome values only.
+// It is not part of execution.Result or the execution protocol.
 type FinalErrorDiagnostic struct {
 	OutboundRequests []OutboundRequestDiagnostic
 	// UpstreamErrorBody carries a raw terminal error event when Upstream.Body is
@@ -203,7 +203,7 @@ type Usage struct {
 //	Reason            人类可读原因，Core 仅落日志，不做任何判断
 //	UpdatedCredentials 会话中刷新后的凭证（OAuth 轮转等）
 //	FailoverScope     可选，声明 OutcomeKind 之外的重试边界
-//	FinalErrorDiagnostic 可选，仅 TraceFinalError=true 且本次 attempt 失败时填写
+//	FinalErrorDiagnostic 可选，仅在启用会话诊断且会话失败时填写
 //	SafetyRejected    响应处理器确认上游因安全策略拒绝本次请求
 type ForwardOutcome struct {
 	Kind OutcomeKind

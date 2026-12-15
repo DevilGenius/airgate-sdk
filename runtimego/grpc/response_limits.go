@@ -9,9 +9,9 @@ import (
 	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
 )
 
-func checkResponseMessage(message proto.Message) error {
-	if proto.Size(message) > sdk.MaxResponseMessageBytes {
-		return status.Error(codes.ResourceExhausted, "plugin response exceeds payload budget")
+func checkMessageSize(message proto.Message) error {
+	if proto.Size(message) > PluginGRPCMaxMessageBytes {
+		return status.Error(codes.ResourceExhausted, "plugin message exceeds transport budget")
 	}
 	return nil
 }
@@ -22,8 +22,8 @@ func checkOutcomeMessage(outcome *pb.ForwardOutcome, message proto.Message) erro
 	if len(outcome.GetUpstream().GetBody()) > sdk.MaxBufferedResponseBytes {
 		return status.Error(codes.ResourceExhausted, "plugin response body exceeds payload budget")
 	}
-	if checkResponseMessage(message) != nil {
+	if checkMessageSize(message) != nil {
 		outcome.FinalErrorDiagnostic = nil
 	}
-	return checkResponseMessage(message)
+	return checkMessageSize(message)
 }

@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"errors"
 	"io"
+
+	"github.com/DevilGenius/airgate-sdk/protocol"
 )
 
-const MaxSSEFrame = 4 << 20
-
-// MaxMediaBody includes the JSON/base64 representation, not decoded pixels.
-const MaxMediaBody = 96 << 20
+const (
+	MaxSSEFrame  = protocol.MaxPayloadBytes
+	MaxMediaBody = protocol.MaxPayloadBytes
+)
 
 // SSEReader frames upstream HTTP generation streams. Terminal semantics and
 // metering are protocol-specific; a transport EOF never implies completion.
@@ -21,9 +23,7 @@ type SSEReader struct {
 
 func NewSSEReader(r io.Reader) *SSEReader { return newSSEReader(r, MaxSSEFrame) }
 
-// NewMediaSSEReader allows one inline image in a Responses event without
-// increasing the default frame budget for text-only streams.
-func NewMediaSSEReader(r io.Reader) *SSEReader { return newSSEReader(r, MaxMediaBody) }
+func NewMediaSSEReader(r io.Reader) *SSEReader { return NewSSEReader(r) }
 
 func newSSEReader(r io.Reader, limit int) *SSEReader {
 	s := bufio.NewScanner(r)

@@ -8,6 +8,7 @@ import (
 	goplugin "github.com/hashicorp/go-plugin"
 	"google.golang.org/grpc"
 
+	"github.com/DevilGenius/airgate-sdk/protocol"
 	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
 	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
 )
@@ -193,7 +194,11 @@ func (a *gatewayTaskAdapter) TaskTypes() []string {
 	return a.tp.TaskTypes()
 }
 
-// PluginGRPCMaxMessageBytes 是插件 gRPC 服务端单条消息最大字节数（收/发同值）。
-// 为 96 MiB 正文及 112 MiB 完整响应消息预留传输空间，统一使用 128 MiB；
-// 必须与 core 侧 ClientConfig.GRPCDialOptions 中的上限保持一致。
-const PluginGRPCMaxMessageBytes = 128 << 20
+// PluginGRPCMaxMessageBytes bounds a complete plugin RPC message in either direction.
+const PluginGRPCMaxMessageBytes = protocol.MaxMessageBytes
+
+// Standalone execution clients and reverse Host connections do not inherit
+// the Core plugin manager's dial options.
+func pluginMessageLimits() []grpc.CallOption {
+	return []grpc.CallOption{grpc.MaxCallSendMsgSize(PluginGRPCMaxMessageBytes), grpc.MaxCallRecvMsgSize(PluginGRPCMaxMessageBytes)}
+}

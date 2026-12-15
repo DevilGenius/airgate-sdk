@@ -1,8 +1,8 @@
 package sdk
 
+import "github.com/DevilGenius/airgate-sdk/protocol"
+
 const (
-	// Body bytes include JSON/base64 encoding and are measured after HTTP decoding.
-	MaxBufferedResponseBytes = 96 << 20
-	// Leave room for headers, usage and diagnostics, below the 128 MiB gRPC ceiling.
-	MaxResponseMessageBytes = 112 << 20
+	MaxBufferedResponseBytes = protocol.MaxPayloadBytes
+	MaxResponseMessageBytes  = protocol.MaxMessageBytes
 )

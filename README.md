@@ -62,7 +62,7 @@ import (
 | 目录 | 用途 | 谁会用 |
 |---|---|---|
 | `sdkgo/` | Go 插件接口、共享类型、Capability、Host 调用类型 | 插件作者 |
-| `sdkgo/requesttrace/` | 可选的主请求诊断采集器、HTTP/WebSocket 包装与缓冲区生命周期 | 网关插件作者 |
+| `sdkgo/requesttrace/` | `ForwardOutcome` 的可选 HTTP/WebSocket 诊断采集器，不用于生成 Trace | 网关插件作者 |
 | `protocol/proto/` | `airgate.plugin.v1` protobuf 协议和生成代码 | Core / runtime |
 | `runtimego/grpc/` | hashicorp/go-plugin、gRPC bridge、proto 转换、Core 反向调用通道 | 插件入口 / Core 加载器 |
 | `devkit/devserver/` | 本地开发服务器，无需启动完整 Core 即可调试插件 | 插件作者 |
@@ -214,6 +214,15 @@ Core 启动插件子进程
 - 账号管理和使用记录 UI 由插件提供静态资源，Core 只加载页面、插槽和插件 API 代理，不解释平台字段。
 - Middleware、扩展路由、后台任务、事件订阅、异步任务处理都属于插件显式暴露的能力；没有暴露就不会被 Core 调度。
 - Extension 插件做独立业务扩展，业务入口来自页面、插件 API、后台任务或事件，不应绕过 Core 直接访问核心业务库；需要 Core 能力时通过 `Host.Invoke` 或 `Host.InvokeStream` 回调。
+
+## 生成传输大小
+
+[protocol/limits.go](protocol/limits.go) 统一定义两项上限，文本和多媒体使用相同预算：
+
+- **112 MiB 业务载荷**（`protocol.MaxPayloadBytes`）：单个原生请求体、缓冲响应正文、SSE 事件或 Execution JSON 值。`Description`、`Request`（含语义输入）、`EventBatch`、`Snapshot`、`Result` 均按各自序列化后的字节数计算。`Media.Data` 和 `Continuation.Payload` 按 Base64 编码后计入 JSON，不能把上限当作可用的原始二进制大小。
+- **128 MiB 完整消息**（`protocol.MaxMessageBytes`）：单条 gRPC 消息的序列化 protobuf 大小，包含字段封装和元数据。原生请求的 `native_body` 和请求 JSON 共用这项预算。自行注册 gRPC 服务时应将 `grpc.MaxRecvMsgSize` 和 `grpc.MaxSendMsgSize` 都设为 `protocol.MaxMessageBytes`，避免默认接收限制。
+
+原生流式输出按 1 MiB 分块传送，分块大小不限制整条流的累计流量。超限返回 `ResourceExhausted`，不能据此重放。若过大的 continuation 无法传输，SDK 尝试保留可单独放入终态的用量和计时，不再提供续接状态。诊断采集和持久化另有独立限制，见 [请求 Trace](docs/request-trace.md)。
 
 ## 插件回调 Core
 

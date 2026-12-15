@@ -17,23 +17,44 @@ import (
 	pb "github.com/DevilGenius/airgate-sdk/protocol/proto"
 )
 
-const executionJSONLimit = 16 << 20
 const executionChunkLimit = 1 << 20
 const executionDrainTimeout = 2 * time.Second
 
+func checkExecutionPayload(size int) error {
+	if size > protocol.MaxPayloadBytes {
+		return status.Errorf(codes.ResourceExhausted, "execution payload exceeds %d bytes", protocol.MaxPayloadBytes)
+	}
+	return nil
+}
+
+func checkExecutionRequest(wire *pb.ExecutionRequest) error {
+	if err := checkExecutionPayload(len(wire.NativeBody)); err != nil {
+		return err
+	}
+	// A native body and the JSON metadata (including continuation state)
+	// travel in one message. Neither field alone bounds the complete request.
+	return checkMessageSize(wire)
+}
+
 func decodeExecution(data []byte, value any) error {
-	if len(data) == 0 || len(data) > executionJSONLimit {
-		return errors.New("invalid execution payload size")
+	if len(data) == 0 {
+		return errors.New("empty execution payload")
+	}
+	if err := checkExecutionPayload(len(data)); err != nil {
+		return err
 	}
 	return json.Unmarshal(data, value, json.RejectUnknownMembers(true))
 }
 
 func encodeExecution(value any) ([]byte, error) {
 	b, err := json.Marshal(value)
-	if err == nil && len(b) > executionJSONLimit {
-		err = errors.New("execution payload too large")
+	if err != nil {
+		return nil, err
 	}
-	return b, err
+	if err := checkExecutionPayload(len(b)); err != nil {
+		return nil, err
+	}
+	return b, nil
 }
 
 type ExecutionServer struct {
@@ -67,8 +88,14 @@ func (s *ExecutionServer) Execute(stream grpc.BidiStreamingServer[pb.ExecutionRe
 	if err != nil {
 		return err
 	}
+	if err := checkExecutionRequest(wire); err != nil {
+		return err
+	}
 	var req execution.Request
 	if err := decodeExecution(wire.Json, &req); err != nil {
+		if status.Code(err) == codes.ResourceExhausted {
+			return err
+		}
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	if wire.NativeBody != nil {
@@ -133,23 +160,31 @@ func (s *ExecutionServer) Execute(stream grpc.BidiStreamingServer[pb.ExecutionRe
 			result.Failure = &failure
 		}
 	}
-	b, err := encodeExecution(result)
-	if err != nil {
-		return err
-	}
 	if sink.sendErr != nil {
-		// A failed gRPC Send is terminal. Earlier checkpoints are already
-		// independent of this write; never attempt a second Send on failure.
 		return sink.sendErr
 	}
+	b, terminalErr := encodeExecution(result)
+	if terminalErr != nil {
+		// Oversized continuation state must not erase an otherwise small
+		// measurement or authorize another attempt. Keep the RPC error.
+		if status.Code(terminalErr) != codes.ResourceExhausted || result.Usage == nil {
+			return terminalErr
+		}
+		b, err = encodeExecution(result.Snapshot(false).Interrupted())
+		if err != nil {
+			return terminalErr
+		}
+	}
 	frame := &pb.ExecutionFrame{Value: &pb.ExecutionFrame_ResultJson{ResultJson: b}}
-	if result.Status == execution.Failed {
+	if terminalErr == nil && result.Status == execution.Failed {
 		frame.UpstreamErrorBody = body
 	}
 	if err := stream.Send(frame); err != nil {
 		return err
 	}
-	// A local output failure must not turn into a successful execution.
+	if terminalErr != nil {
+		return terminalErr
+	}
 	return sink.err
 }
 
@@ -253,7 +288,7 @@ func (c *ExecutionClient) Describe(ctx context.Context) (execution.Description, 
 	if c == nil || c.client == nil {
 		return d, execution.ErrNotImplemented
 	}
-	wire, err := c.client.Describe(ctx, &pb.ExecutionDescribeRequest{})
+	wire, err := c.client.Describe(ctx, &pb.ExecutionDescribeRequest{}, pluginMessageLimits()...)
 	if status.Code(err) == codes.Unimplemented {
 		return d, execution.ErrNotImplemented
 	}
@@ -300,6 +335,9 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 		return result, err
 	}
 	wire.Json = b
+	if err := checkExecutionRequest(wire); err != nil {
+		return result, err
+	}
 	ctx, abort := context.WithDeadline(ctx, req.Deadline)
 	defer abort()
 	if err := ctx.Err(); err != nil {
@@ -311,7 +349,7 @@ func (c *ExecutionClient) Execute(ctx context.Context, req execution.Request, si
 	rpc, closeRPC := context.WithCancel(context.WithoutCancel(ctx))
 	defer closeRPC()
 	stopStart := context.AfterFunc(ctx, closeRPC)
-	stream, err := c.client.Execute(rpc)
+	stream, err := c.client.Execute(rpc, pluginMessageLimits()...)
 	if err == nil {
 		err = stream.Send(wire)
 	}

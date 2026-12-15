@@ -45,7 +45,7 @@ func (h *hostClient) Invoke(ctx context.Context, req sdk.HostInvokeRequest) (*sd
 		Payload:        payload,
 		IdempotencyKey: req.IdempotencyKey,
 		Metadata:       req.Metadata,
-	})
+	}, pluginMessageLimits()...)
 	if err != nil {
 		logger.Error("host_call_invoke_failed",
 			"method", req.Method,
@@ -86,7 +86,7 @@ func (h *hostClient) InvokeStream(ctx context.Context, req sdk.HostStreamRequest
 		)
 		return nil, err
 	}
-	stream, err := h.c.InvokeStream(ctx)
+	stream, err := h.c.InvokeStream(ctx, pluginMessageLimits()...)
 	if err != nil {
 		logger.Error("host_call_invoke_stream_open_failed",
 			"method", req.Method,

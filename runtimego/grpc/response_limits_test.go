@@ -26,7 +26,7 @@ func TestBufferedResponseStopsAtBusinessPayloadLimit(t *testing.T) {
 		t.Fatal("writer exceeded payload budget")
 	}
 	message := &pb.ForwardOutcome{Upstream: &pb.UpstreamResponse{Body: make([]byte, sdk.MaxResponseMessageBytes+1)}}
-	if status.Code(checkResponseMessage(message)) != codes.ResourceExhausted {
+	if status.Code(checkMessageSize(message)) != codes.ResourceExhausted {
 		t.Fatal("oversized final message accepted")
 	}
 	message.Upstream.Body = message.Upstream.Body[:sdk.MaxBufferedResponseBytes+1]
@@ -36,7 +36,7 @@ func TestBufferedResponseStopsAtBusinessPayloadLimit(t *testing.T) {
 }
 
 func TestFullSizeBodyFitsResponseEnvelope(t *testing.T) {
-	body := make([]byte, 96<<20)
+	body := make([]byte, sdk.MaxBufferedResponseBytes)
 	outcome := sdk.ForwardOutcome{
 		Kind:     sdk.OutcomeSuccess,
 		Upstream: sdk.UpstreamResponse{StatusCode: 200, Headers: http.Header{"Content-Type": {"application/json"}}, Body: body},
@@ -51,7 +51,7 @@ func TestFullSizeBodyFitsResponseEnvelope(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Optional diagnostics must not displace the client's successful response.
-	message.FinalErrorDiagnostic = &pb.FinalErrorDiagnostic{UpstreamErrorBody: make([]byte, 17<<20)}
+	message.FinalErrorDiagnostic = &pb.FinalErrorDiagnostic{UpstreamErrorBody: make([]byte, sdk.MaxResponseMessageBytes-sdk.MaxBufferedResponseBytes+1)}
 	if err := checkOutcomeMessage(message, chunk); err != nil || message.FinalErrorDiagnostic != nil || len(message.Upstream.Body) != len(body) {
 		t.Fatal("diagnostics displaced the response body")
 	}
