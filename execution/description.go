@@ -10,8 +10,8 @@ import (
 
 // Validate runs once on capability discovery, not on every upstream attempt.
 func (d Description) Validate() error {
-	if d.ContractVersion != ContractVersion {
-		return fmt.Errorf("plugin execution contract v%d does not match required v%d", d.ContractVersion, ContractVersion)
+	if len(d.MeterSchemes) == 0 {
+		return fmt.Errorf("execution description has no meter schemes")
 	}
 	type schemeKey struct {
 		id      string

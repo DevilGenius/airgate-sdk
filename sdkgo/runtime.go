@@ -6,14 +6,13 @@ import (
 	"net/http"
 )
 
-// Runtime protocol v1 is independent of any gateway/provider. Core owns process
-// policy and resource handles; plugins declare resources and interpret data.
-const RuntimeProtocolVersion = 1
-const RuntimeControlPrefix = "_airgate/runtime/v1/"
+// ProtocolVersion is negotiated once at process startup. Bump only for
+// incompatible changes to the plugin protocol, including execution semantics.
+const ProtocolVersion = 1
+const RuntimeControlPrefix = "_airgate/runtime/"
 const RuntimeContextConfigKey = "_airgate_runtime_context"
 
 type RuntimeSpec struct {
-	Version   int            `json:"version"`
 	Callbacks []CallbackSpec `json:"callbacks,omitempty"`
 }
 type CallbackSpec struct {

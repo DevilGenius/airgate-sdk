@@ -18,7 +18,7 @@ type testExecutor struct {
 }
 
 func (testExecutor) Describe(context.Context) (execution.Description, error) {
-	return execution.Description{ContractVersion: execution.ContractVersion, MeterSchemes: []metering.Scheme{generation.TokenMeter("responses")}, Templates: []execution.Template{{ID: "api", AccountType: "apikey", Interfaces: []execution.Endpoint{{Interface: protocol.Interface{Protocol: "responses", Operation: "generate", Transport: "http"}, HTTPPaths: generation.HTTPPaths("responses"), MeterScheme: generation.ChatTokens, MeterVersion: 1}}}}}, nil
+	return execution.Description{MeterSchemes: []metering.Scheme{generation.TokenMeter("responses")}, Templates: []execution.Template{{ID: "api", AccountType: "apikey", Interfaces: []execution.Endpoint{{Interface: protocol.Interface{Protocol: "responses", Operation: "generate", Transport: "http"}, HTTPPaths: generation.HTTPPaths("responses"), MeterScheme: generation.ChatTokens, MeterVersion: 1}}}}}, nil
 }
 func (e testExecutor) Execute(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
 	return e.execute(ctx, req, sink)

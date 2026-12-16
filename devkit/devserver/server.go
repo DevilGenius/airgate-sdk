@@ -77,6 +77,7 @@ func Run(cfg Config) error {
 	mux.HandleFunc("/api/plugin/info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		info := cfg.Plugin.Info()
+		info.SDKVersion = sdk.SDKVersion
 		// PluginInfo 结构体不含 routes，用 map 合并输出
 		data, _ := json.Marshal(info)
 		var merged map[string]any

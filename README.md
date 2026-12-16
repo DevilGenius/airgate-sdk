@@ -71,7 +71,7 @@ import (
 
 普通插件业务代码不直接依赖 `protocol/proto`。
 
-当前未发布的 protobuf 消息不保留 `reserved`，字段从 1 连续编号。`runtimego/grpc` 的 go-plugin 握手版本为 **1**。网关必须实现 `execution.Executor`，只注册一条生成执行 RPC。Core 与所有插件（包括非网关插件）必须使用同一版 SDK 重新构建并配套部署。握手版本独立于 `execution` 的契约版本。
+当前未发布的 protobuf 消息不保留 `reserved`，字段从 1 连续编号。`runtimego/grpc` 在 go-plugin 进程握手时统一校验 `sdk.ProtocolVersion`。只有不兼容的协议或执行语义变更才提升该版本，此时 Core 和所有插件需配套升级。`sdk.SDKVersion` 由框架自动上报，仅用于诊断。网关通过 `execution.Executor` 声明能力并执行请求。
 
 ## 插件类型
 
@@ -118,7 +118,6 @@ func (g *Gateway) Info() sdk.PluginInfo {
         ID:         "gateway-demo",
         Name:       "Demo Gateway",
         Version:    "0.1.0",
-        SDKVersion: sdk.SDKVersion,
         Type:       sdk.PluginTypeGateway,
         AccountTypes: []sdk.AccountType{{
             Key:   "apikey",
@@ -135,7 +134,6 @@ func (g *Gateway) Platform() string { return "demo" }
 func (g *Gateway) Describe(context.Context) (execution.Description, error) {
     meter := generation.TokenMeter("chat")
     return execution.Description{
-        ContractVersion: execution.ContractVersion,
         MeterSchemes: []metering.Scheme{meter},
         Templates: []execution.Template{{
             ID: "api_key", AccountType: "apikey",

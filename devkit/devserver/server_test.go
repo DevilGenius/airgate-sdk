@@ -148,11 +148,10 @@ type runGatewayPlugin struct {
 
 func (p *runGatewayPlugin) Info() sdk.PluginInfo {
 	return sdk.PluginInfo{
-		ID:         "run-test",
-		Name:       "Run Test",
-		Version:    "0.1.0",
-		SDKVersion: sdk.SDKVersion,
-		Type:       sdk.PluginTypeGateway,
+		ID:      "run-test",
+		Name:    "Run Test",
+		Version: "0.1.0",
+		Type:    sdk.PluginTypeGateway,
 	}
 }
 

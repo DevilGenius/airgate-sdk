@@ -11,8 +11,6 @@ import (
 	"github.com/DevilGenius/airgate-sdk/protocol"
 )
 
-const ContractVersion = 2
-
 // ErrNotImplemented means Describe cannot provide the execution contract.
 // It does not represent a connection failure, invalid description, or an
 // unsupported individual request. Callers may detect it with errors.Is.
@@ -42,9 +40,8 @@ type Endpoint struct {
 }
 
 type Description struct {
-	ContractVersion int               `json:"contract_version"`
-	Templates       []Template        `json:"templates"`
-	MeterSchemes    []metering.Scheme `json:"meter_schemes"`
+	Templates    []Template        `json:"templates"`
+	MeterSchemes []metering.Scheme `json:"meter_schemes"`
 }
 
 type Account struct {

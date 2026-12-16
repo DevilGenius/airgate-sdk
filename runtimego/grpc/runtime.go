@@ -33,9 +33,6 @@ func (b *pluginBase) DescribeRuntime(ctx context.Context) (sdk.RuntimeSpec, erro
 	if err := b.runtimeCall(ctx, "describe", nil, &spec); err != nil {
 		return spec, err
 	}
-	if spec.Version != sdk.RuntimeProtocolVersion {
-		return spec, fmt.Errorf("unsupported runtime protocol %d", spec.Version)
-	}
 	return spec, nil
 }
 func (b *pluginBase) BeginDrain(ctx context.Context) error {
@@ -62,7 +59,6 @@ func (s *PluginGRPCServer) handleRuntime(ctx context.Context, req *pb.HttpReques
 		if provider, ok := s.Impl.(sdk.RuntimeProvider); ok {
 			spec = provider.DescribeRuntime()
 		}
-		spec.Version = sdk.RuntimeProtocolVersion
 		result = spec
 	case "drain":
 		if plugin, ok := s.Impl.(sdk.RuntimeDrainer); ok {

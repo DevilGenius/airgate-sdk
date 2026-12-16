@@ -1,10 +1,13 @@
 package grpc
 
-import "github.com/hashicorp/go-plugin"
+import (
+	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
+	"github.com/hashicorp/go-plugin"
+)
 
 // Handshake is shared by Core and all plugin processes.
 var Handshake = plugin.HandshakeConfig{
-	ProtocolVersion:  1,
+	ProtocolVersion:  sdk.ProtocolVersion,
 	MagicCookieKey:   "AIRGATE_PLUGIN",
 	MagicCookieValue: "airgate-v1",
 }

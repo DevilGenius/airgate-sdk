@@ -59,7 +59,6 @@ func TestPluginGRPCServerGetInfoMapsFields(t *testing.T) {
 		ID:          "plugin",
 		Name:        "Plugin",
 		Version:     "1.0.0",
-		SDKVersion:  sdk.SDKVersion,
 		Description: "desc",
 		Author:      "author",
 		Type:        sdk.PluginTypeExtension,
@@ -114,7 +113,7 @@ func TestPluginGRPCServerGetInfoMapsFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetInfo() error = %v", err)
 	}
-	if resp.Id != "plugin" || resp.Type != "extension" || resp.ConfigSchema[0].DefaultValue != "default" {
+	if resp.SdkVersion != sdk.SDKVersion || resp.Id != "plugin" || resp.Type != "extension" || resp.ConfigSchema[0].DefaultValue != "default" {
 		t.Fatalf("GetInfo response = %+v", resp)
 	}
 	if len(resp.AccountPlans) != 1 || resp.AccountPlans[0].Key != "power" || resp.AccountPlans[0].MatchMode != "contains" {

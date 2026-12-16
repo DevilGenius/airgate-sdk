@@ -48,7 +48,7 @@ func TestRuntimeContractIndependentOfProvider(t *testing.T) {
 	}
 	var spec sdk.RuntimeSpec
 	call("describe", nil, &spec)
-	if spec.Version != sdk.RuntimeProtocolVersion || spec.Callbacks[0].Name != "example" {
+	if len(spec.Callbacks) != 1 || spec.Callbacks[0].Name != "example" {
 		t.Fatal(spec)
 	}
 	call("drain", nil, nil)

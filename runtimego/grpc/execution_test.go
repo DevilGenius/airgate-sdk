@@ -26,7 +26,7 @@ type wireExecutor struct {
 }
 
 func (wireExecutor) Describe(context.Context) (execution.Description, error) {
-	return execution.Description{ContractVersion: execution.ContractVersion, MeterSchemes: []metering.Scheme{{ID: "test", Version: 1, Dimensions: []string{"input"}}}}, nil
+	return execution.Description{MeterSchemes: []metering.Scheme{{ID: "test", Version: 1, Dimensions: []string{"input"}}}}, nil
 }
 func (e wireExecutor) Execute(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
 	return e.run(ctx, req, sink)

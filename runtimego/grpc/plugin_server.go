@@ -34,7 +34,7 @@ func (s *PluginGRPCServer) GetInfo(_ context.Context, _ *pb.Empty) (*pb.PluginIn
 		Description:  info.Description,
 		Author:       info.Author,
 		Type:         string(info.Type),
-		SdkVersion:   info.SDKVersion,
+		SdkVersion:   sdk.SDKVersion,
 		Dependencies: info.Dependencies,
 		DispatchDsl:  dispatchDSLToProto(info.DispatchDSL),
 		Metadata:     info.Metadata,
