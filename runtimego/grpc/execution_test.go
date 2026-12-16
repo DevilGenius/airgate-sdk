@@ -26,7 +26,7 @@ type wireExecutor struct {
 }
 
 func (wireExecutor) Describe(context.Context) (execution.Description, error) {
-	return execution.Description{ContractVersion: 1, MeterSchemes: []metering.Scheme{{ID: "test", Version: 1, Dimensions: []string{"input"}}}}, nil
+	return execution.Description{ContractVersion: execution.ContractVersion, MeterSchemes: []metering.Scheme{{ID: "test", Version: 1, Dimensions: []string{"input"}}}}, nil
 }
 func (e wireExecutor) Execute(ctx context.Context, req execution.Request, sink execution.Sink) (execution.Result, error) {
 	return e.run(ctx, req, sink)
@@ -198,6 +198,22 @@ func TestExecutionFailurePolicySurvivesWireButNeverGrantsReplayOnError(t *testin
 		r, err := client.Execute(t.Context(), req, wireSink(func(context.Context, protocol.Output) error { return errors.New("unexpected output") }))
 		if err != nil || r.Failure == nil || r.Failure.Class != execution.ModelAccessDenied || r.Failure.Scope != execution.ScopeModelFamily || r.Failure.Backoff.Delay(2) != 2*time.Second || (r.Evidence == execution.PossiblyExecuted) != interrupted {
 			t.Fatal(r, err)
+		}
+	}
+}
+
+func TestExecutionTransportPreservesFailurePhase(t *testing.T) {
+	client := executionTestClient(t, wireExecutor{run: func(_ context.Context, req execution.Request, _ execution.Sink) (execution.Result, error) {
+		return execution.Result{Status: execution.Failed, Evidence: execution.NotSent, Failure: &execution.Failure{
+			Class: execution.Transient, Phase: execution.FailurePhase(req.Model), Message: "provider diagnostic",
+		}}, nil
+	}})
+	for _, phase := range []execution.FailurePhase{execution.PhaseSession, execution.PhaseConnect, execution.PhaseHandshake} {
+		req := wireRequest()
+		req.Model = string(phase)
+		r, err := client.Execute(t.Context(), req, wireSink(func(context.Context, protocol.Output) error { return errors.New("unexpected output") }))
+		if err != nil || r.Evidence != execution.NotSent || r.Failure == nil || r.Failure.Phase != phase || r.Failure.Message != "provider diagnostic" {
+			t.Fatalf("phase %s: %+v %v", phase, r.Failure, err)
 		}
 	}
 }

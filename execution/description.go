@@ -11,7 +11,7 @@ import (
 // Validate runs once on capability discovery, not on every upstream attempt.
 func (d Description) Validate() error {
 	if d.ContractVersion != ContractVersion {
-		return fmt.Errorf("unsupported execution contract %d", d.ContractVersion)
+		return fmt.Errorf("plugin execution contract v%d does not match required v%d", d.ContractVersion, ContractVersion)
 	}
 	type schemeKey struct {
 		id      string

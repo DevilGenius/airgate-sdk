@@ -2,18 +2,33 @@ package execution
 
 import (
 	"bytes"
+	"errors"
 	"io"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 )
 
+// HTTPTransportFailure is for a single HTTP attempt with redirects disabled.
+// Only a typed dial failure establishes that no request was sent. Preserve
+// the execution error for ambiguous sends, including timeouts and resets.
+func HTTPTransportFailure(err error, summary string) (Result, error) {
+	f := &Failure{Class: Transient, Phase: PhaseSend, Message: summary}
+	var op *net.OpError
+	if errors.As(err, &op) && op.Op == "dial" {
+		f.Phase = PhaseConnect
+		return Result{Status: Failed, Evidence: NotSent, Failure: f}, nil
+	}
+	return Result{Status: Failed, Evidence: PossiblyExecuted, Failure: f}, err
+}
+
 // HTTPFailure describes a non-success response to a generation request. It
 // never retains headers or body. Providers refine service-specific signals
 // and must override the evidence when only a handshake was attempted.
 func HTTPFailure(status int, headers http.Header) Result {
-	f := &Failure{HTTPStatus: status, Class: InvalidRequest, Message: "upstream HTTP " + strconv.Itoa(status)}
+	f := &Failure{HTTPStatus: status, Phase: PhaseResponse, Class: InvalidRequest, Message: "upstream HTTP " + strconv.Itoa(status)}
 	evidence := Rejected
 	switch {
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:

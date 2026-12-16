@@ -8,6 +8,17 @@ import (
 	"slices"
 )
 
+// WithFailurePhase annotates a failure without changing its evidence or
+// mutating another copy of the result.
+func (r Result) WithFailurePhase(phase FailurePhase) Result {
+	if r.Failure != nil {
+		f := *r.Failure
+		f.Phase = phase
+		r.Failure = &f
+	}
+	return r
+}
+
 // Clone lets a journal retain a snapshot after the provider resumes and
 // possibly reuses the counters for another event.
 func (s Snapshot) Clone() Snapshot {
@@ -54,6 +65,11 @@ func (r Result) Validate() error {
 		return errors.New("provider omitted execution evidence")
 	}
 	if f := r.Failure; f != nil {
+		switch f.Phase {
+		case "", PhaseSession, PhaseConnect, PhaseHandshake, PhaseSend, PhaseResponse, PhaseStream:
+		default:
+			return errors.New("unknown failure phase")
+		}
 		if f.HTTPStatus != 0 && (f.HTTPStatus < 100 || f.HTTPStatus > 599) {
 			return errors.New("invalid upstream HTTP status")
 		}

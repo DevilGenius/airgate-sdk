@@ -11,7 +11,7 @@ import (
 	"github.com/DevilGenius/airgate-sdk/protocol"
 )
 
-const ContractVersion = 1
+const ContractVersion = 2
 
 // ErrNotImplemented means Describe cannot provide the execution contract.
 // It does not represent a connection failure, invalid description, or an
@@ -104,6 +104,19 @@ const (
 	ContextExceeded   FailureClass = "context_exceeded"
 )
 
+// FailurePhase describes where an attempt failed. Empty means unknown.
+// Evidence independently describes whether the generation may have run.
+type FailurePhase string
+
+const (
+	PhaseSession   FailurePhase = "session"
+	PhaseConnect   FailurePhase = "connect"
+	PhaseHandshake FailurePhase = "handshake"
+	PhaseSend      FailurePhase = "send"
+	PhaseResponse  FailurePhase = "response"
+	PhaseStream    FailurePhase = "stream"
+)
+
 type FailureScope string
 
 const (
@@ -127,6 +140,7 @@ func (b Backoff) Delay(step int64) time.Duration {
 
 type Failure struct {
 	Class FailureClass
+	Phase FailurePhase `json:"phase"`
 	Scope FailureScope
 	// HTTPStatus is the observed upstream response, including a rejected
 	// handshake. Zero means no HTTP status was observed, not a synthetic 5xx.

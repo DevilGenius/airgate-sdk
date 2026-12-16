@@ -57,7 +57,7 @@ func OAuthRefreshError(status int, body []byte, cause error) error {
 // OAuthFailure is a pre-send authentication failure. Keep the token server's
 // status inside the diagnostic, not the generation's HTTP status or verdict.
 func OAuthFailure(summary string, err error) Result {
-	r := Result{Status: Failed, Evidence: NotSent, Failure: &Failure{Class: Authentication, Message: summary}}
+	r := Result{Status: Failed, Evidence: NotSent, Failure: &Failure{Class: Authentication, Phase: PhaseSession, Message: summary}}
 	var refresh *oauthRefreshError
 	if errors.As(err, &refresh) {
 		if body, marshalErr := json.Marshal(refresh.problem); marshalErr == nil {
