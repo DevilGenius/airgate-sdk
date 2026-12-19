@@ -37,25 +37,9 @@ import (
 )
 ```
 
-前端插件正式使用 npm 公共包：
+前端和后端共用同一个 Go 模块。安装 Go、Bun 1.5.0 和 Node.js 22+ 后，在使用 Web SDK 的项目 `web/` 目录运行 `bun install --frozen-lockfile`，再运行 `bun run build`。`prepare-sdk.mjs` 在 `../backend` 下通过 `go list` 定位实际 SDK，将 `theme/src` 的源码同步到忽略提交的 `.airgate-sdk/`。`#sdk/*` 是项目内的 `imports` 映射，不是注册表包。
 
-```json
-{
-  "dependencies": {
-    "@devilgenius/airgate-theme": "^0.2.1"
-  }
-}
-```
-
-本地联调 SDK 源码时可以临时改为：
-
-```json
-{
-  "dependencies": {
-    "@devilgenius/airgate-theme": "file:../../airgate-sdk/theme"
-  }
-}
-```
+联合开发遵循 `go.work` 和 `replace`；修改 SDK 后运行 `bun run sdk` 刷新正在监听的前端。发布前用 `GOWORK=off` 验证独立构建。SDK 更新只需要更新后端模块依赖和校验和，前端没有独立版本、压缩包或发布步骤。
 
 ## 仓库结构
 
@@ -66,7 +50,7 @@ import (
 | `protocol/proto/` | `airgate.plugin.v1` protobuf 协议和生成代码 | Core / runtime |
 | `runtimego/grpc/` | hashicorp/go-plugin、gRPC bridge、proto 转换、Core 反向调用通道 | 插件入口 / Core 加载器 |
 | `devkit/devserver/` | 本地开发服务器，无需启动完整 Core 即可调试插件 | 插件作者 |
-| `theme/` | `@devilgenius/airgate-theme`：主题 token、样式隔离、Tailwind helper、公共组件 | 插件前端 |
+| `theme/src/` | Web SDK：主题 token、样式隔离、Tailwind helper、公共组件 | 插件前端 |
 | `docs/` | 设计边界和前端样式规范 | 维护者 |
 
 普通插件业务代码不直接依赖 `protocol/proto`。
@@ -318,14 +302,15 @@ func (p *Plugin) Init(ctx sdk.PluginContext) error {
 
 ## 前端插件 SDK
 
-`theme/` 发布为 npm 公共包 `@devilgenius/airgate-theme`，用于插件前端复用 AirGate 的主题和公共组件。
+由 Vite 按需编译源码。类型使用 `import type`，轻量工具直接引用子模块。React 由宿主提供，不打包到插件中。
 
 | 入口 | 用途 |
 |---|---|
-| `@devilgenius/airgate-theme` | token、CSS 工具、Tailwind bridge、插件前端类型和公共组件统一出口 |
-| `@devilgenius/airgate-theme/plugin` | 插件样式隔离、主题同步、Tailwind helper、公共 UI 组件 |
-| `@devilgenius/airgate-theme/css` | CSS 变量生成和运行时主题注入 |
-| `@devilgenius/airgate-theme/tailwind` | Tailwind 主题桥接 |
+| `#sdk/index` | Web SDK 统一出口 |
+| `#sdk/helpers` | `cssVar`、`themeStyle` |
+| `#sdk/plugin` | 插件类型、样式隔离、主题同步、公共 UI 组件 |
+| `#sdk/css` | CSS 变量生成和运行时主题注入 |
+| `#sdk/tailwind` | Tailwind 主题桥接 |
 
 推荐插件前端使用：
 
@@ -337,7 +322,7 @@ import {
     createPluginTailwindConfig,
     ensurePluginStyleFoundation,
     useScopedPluginTheme,
-} from "@devilgenius/airgate-theme/plugin";
+} from "#sdk/plugin";
 ```
 
 完整样式规则见 [插件前端样式规范](docs/plugin-style-guide.md)。
@@ -361,7 +346,7 @@ import {
 make ci                            # 运行 Go、proto、前端和主题漂移检查
 make proto                         # 重新生成 protocol/proto
 make theme                         # 重新生成 DevServer 主题 CSS
-cd theme && pnpm build          # 构建 @devilgenius/airgate-theme
+cd theme && bun install --frozen-lockfile && bun run type-check  # 检查 Web SDK
 ```
 
 ## License

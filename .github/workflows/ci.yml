@@ -22,14 +22,13 @@ jobs:
         with:
           node-version: 22
 
-      - name: 启用 pnpm
-        run: |
-          corepack enable
-          corepack prepare pnpm@12.15.0 --activate
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
 
-      - name: 安装主题包依赖
+      - name: 安装 Web SDK 检查依赖
         working-directory: theme
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: 安装 golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0

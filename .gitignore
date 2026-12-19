@@ -4,8 +4,5 @@ coverage.out
 # 本地工具链
 .tools/
 
-# 主题包依赖
+# Web SDK 类型检查依赖
 theme/node_modules/
-theme/.pnpm-store/
-theme/.pnpm-store-tmp/
-theme/dist/

@@ -27,19 +27,25 @@ your-plugin/
 
 ## 2. 依赖配置
 
-插件前端 SDK 的正式包名是 `@devilgenius/airgate-theme`。插件业务代码优先使用 `@devilgenius/airgate-theme/plugin`，该入口提供主题初始化、样式作用域、Tailwind bridge、插件前端类型和公共 UI 组件。
+Web SDK 随后端选中的 Go 模块分发。将 Core 的 `web/prepare-sdk.mjs` 放入插件 `web/`，忽略生成目录 `web/.airgate-sdk/`。脚本只从 SDK 的 `theme/src` 同步源码，不安装独立包。插件契约使用 `import type`，工具函数从 `#sdk/helpers` 引用。
 
 ### package.json
 
 ```json
 {
   "type": "module",
+  "packageManager": "bun@1.5.0",
+  "imports": {
+    "#sdk/plugin": "./.airgate-sdk/plugin.tsx",
+    "#sdk/*": "./.airgate-sdk/*.ts"
+  },
   "scripts": {
-    "build": "vite build",
-    "dev": "vite build --watch"
+    "sdk": "bun prepare-sdk.mjs",
+    "postinstall": "bun run sdk",
+    "build": "bun run sdk && vite build",
+    "dev": "bun run sdk && vite build --watch"
   },
   "dependencies": {
-    "@devilgenius/airgate-theme": "^1.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -84,7 +90,7 @@ export default defineConfig({
 
 ```ts
 import type { Config } from 'tailwindcss';
-import { createPluginTailwindConfig } from '@devilgenius/airgate-theme/plugin';
+import { createPluginTailwindConfig } from '#sdk/plugin';
 
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
@@ -118,7 +124,7 @@ module.exports = {
 ### theme/runtime.ts
 
 ```ts
-import { ensurePluginStyleFoundation } from '@devilgenius/airgate-theme/plugin';
+import { ensurePluginStyleFoundation } from '#sdk/plugin';
 import tailwindCssText from '../styles/tailwind.css?inline';
 
 export const THEME_SCOPE_SELECTOR = '[data-ag-YOUR_PLUGIN-root]';
@@ -165,7 +171,7 @@ export default {
 2. 使用 `useScopedPluginTheme` 跟随 Core 的明暗切换
 
 ```tsx
-import { useScopedPluginTheme } from '@devilgenius/airgate-theme/plugin';
+import { useScopedPluginTheme } from '#sdk/plugin';
 
 const THEME_ATTRIBUTE = 'data-theme';
 const STORAGE_KEY = 'ag-YOUR_PLUGIN-theme';
@@ -249,7 +255,7 @@ export function YourComponent(props) {
 
 ## 6. SDK 提供的 UI 组件
 
-SDK 提供了一套预制组件（`@devilgenius/airgate-theme/plugin`），样式与 Core 保持一致，属于插件前端稳定公共契约。插件业务 UI **优先使用这些组件**：
+SDK 提供了一套预制组件（`#sdk/plugin`），样式与 Core 保持一致，属于插件前端稳定公共契约。插件业务 UI **优先使用这些组件**：
 
 ```tsx
 import {
@@ -265,7 +271,7 @@ import {
   FormActions,     // 表单操作区（flex wrap）
   Badge,           // 标签徽章（neutral / success / violet / info）
   StatusText,      // 内联状态文字（info / success / error）
-} from '@devilgenius/airgate-theme/plugin';
+} from '#sdk/plugin';
 ```
 
 ### 使用示例
@@ -369,20 +375,20 @@ import {
 
 ```bash
 # 首次安装
-cd your-plugin/web && pnpm install
+cd your-plugin/web && bun install --frozen-lockfile
 
 # 开发（watch 构建，改代码自动重建 dist/index.js）
-pnpm dev
+bun run dev
 
 # 一次性构建
-pnpm build
+bun run build
 ```
 
 修改 SDK token 后的刷新流程：
 ```bash
-cd airgate-sdk/theme && pnpm build        # 1. 编译 SDK
-cd your-plugin/web && pnpm build          # 2. 重建插件（打包新 token）
-# 3. 刷新浏览器
+# 在使用 go.work 的插件 web 目录下，刷新监听会话或直接重新构建
+bun run sdk
+bun run build
 ```
 
 ## 10. Checklist
