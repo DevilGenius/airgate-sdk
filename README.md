@@ -37,7 +37,7 @@ import (
 )
 ```
 
-前端和后端共用同一个 Go 模块。安装 Go、Bun 1.5.0 和 Node.js 22+ 后，在使用 Web SDK 的项目 `web/` 目录运行 `bun install --frozen-lockfile`，再运行 `bun run build`。`prepare-sdk.mjs` 在 `../backend` 下通过 `go list` 定位实际 SDK，将 `theme/src` 的源码同步到忽略提交的 `.airgate-sdk/`。`#sdk/*` 是项目内的 `imports` 映射，不是注册表包。
+前端和后端共用同一个 Go 模块。安装 Go 和 Bun 1.5.0 后，在使用 Web SDK 的项目 `web/` 目录运行 `bun install --frozen-lockfile`，再运行 `bun run build`。`prepare-sdk.mjs` 在 `../backend` 下通过 `go list` 定位实际 SDK，将 `theme/src` 的源码同步到忽略提交的 `.airgate-sdk/`。`#sdk/*` 是项目内的 `imports` 映射，不是注册表包。
 
 联合开发遵循 `go.work` 和 `replace`；修改 SDK 后运行 `bun run sdk` 刷新正在监听的前端。发布前用 `GOWORK=off` 验证独立构建。SDK 更新只需要更新后端模块依赖和校验和，前端没有独立版本、压缩包或发布步骤。
 
