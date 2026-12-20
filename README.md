@@ -346,7 +346,7 @@ import {
 make ci                            # 运行 Go、proto、前端和主题漂移检查
 make proto                         # 重新生成 protocol/proto
 make theme                         # 重新生成 DevServer 主题 CSS
-cd theme && bun install --frozen-lockfile && bun run type-check  # 检查 Web SDK
+cd theme && bun install --frozen-lockfile && bun run lint && bun run type-check  # 检查 Web SDK
 ```
 
 ## License

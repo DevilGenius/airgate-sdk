@@ -4,10 +4,12 @@
   "type": "module",
   "packageManager": "bun@1.5.0",
   "scripts": {
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "lint": "oxlint src"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
+    "oxlint": "1.98.0",
     "react": "^19.0.0",
     "typescript": "^7.0.2"
   }

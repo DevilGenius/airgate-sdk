@@ -105,7 +105,7 @@ export interface ThemeScopeOptions {
   prefix?: string;
 }
 
-export interface ThemeCSSOptions extends ThemeScopeOptions {}
+export type ThemeCSSOptions = ThemeScopeOptions;
 
 export interface ThemeInjectionOptions extends ThemeScopeOptions {
   styleId?: string;

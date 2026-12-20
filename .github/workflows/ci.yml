@@ -7,6 +7,12 @@ on:
   pull_request:
     branches: [master]
 
+permissions:
+  contents: read
+
+env:
+  GOWORK: 'off'
+
 jobs:
   ci:
     name: 检查、测试和构建
@@ -21,6 +27,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.0
+
+      - name: Cache Bun downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ runner.arch }}-1.5.0-${{ hashFiles('theme/bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-${{ runner.arch }}-1.5.0-
 
       - name: 安装 Web SDK 检查依赖
         working-directory: theme

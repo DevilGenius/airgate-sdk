@@ -28,6 +28,7 @@ lint: ## 代码检查（需要安装 golangci-lint）
 		exit 1; \
 	fi
 	golangci-lint run ./...
+	cd theme && bun run lint
 	@echo "代码检查通过"
 
 fmt: ## 格式化代码
