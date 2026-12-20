@@ -29,7 +29,7 @@ const (
 )
 
 // SDKVersion 当前 SDK 版本，由 SDK 在上报插件信息时自动填入，仅用于诊断。
-const SDKVersion = "0.2.20"
+const SDKVersion = "0.3.0"
 
 // PluginInfo 插件元信息。
 type PluginInfo struct {
