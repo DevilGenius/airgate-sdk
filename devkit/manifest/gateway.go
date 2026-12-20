@@ -8,8 +8,9 @@ import (
 	"path/filepath"
 	"runtime"
 
-	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
 	"gopkg.in/yaml.v3"
+
+	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
 )
 
 // GatewayMetadata deliberately excludes model discovery, billing and execution.

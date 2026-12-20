@@ -1,8 +1,9 @@
 package grpc
 
 import (
-	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
 	"github.com/hashicorp/go-plugin"
+
+	sdk "github.com/DevilGenius/airgate-sdk/sdkgo"
 )
 
 // Handshake is shared by Core and all plugin processes.
