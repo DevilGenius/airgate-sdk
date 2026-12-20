@@ -44,9 +44,9 @@ func TestModelListFailuresAndEmpty(t *testing.T) {
 		case "/loop/v1/models":
 			_, _ = w.Write([]byte(`{"data":[],"has_more":true,"last_id":"same"}`))
 		case "/redirect/v1/models":
-			http.Redirect(w, r, "/unexpected", 302)
+			http.Redirect(w, r, "/unexpected", http.StatusFound)
 		case "/reject/v1/models":
-			http.Error(w, "private error", 418)
+			http.Error(w, "private error", http.StatusTeapot)
 		default:
 			t.Errorf("unexpected request: %s", r.URL.Path)
 		}

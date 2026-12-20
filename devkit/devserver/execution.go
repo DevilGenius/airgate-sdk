@@ -22,19 +22,19 @@ import (
 func (p *ProxyHandler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	account := p.selectAccount()
 	if account == nil {
-		http.Error(w, "no accounts configured", 503)
+		http.Error(w, "no accounts configured", http.StatusServiceUnavailable)
 		return
 	}
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST")
-		http.Error(w, "method not allowed", 405)
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, protocol.MaxPayloadBytes))
 	if err != nil {
 		var limit *http.MaxBytesError
 		if errors.As(err, &limit) {
-			http.Error(w, "request too large", 413)
+			http.Error(w, "request too large", http.StatusRequestEntityTooLarge)
 		} else {
 			http.Error(w, "read body failed", 400)
 		}
@@ -52,7 +52,7 @@ func (p *ProxyHandler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	d, err := p.plugin.Describe(ctx)
 	if err != nil || d.Validate() != nil {
-		http.Error(w, "invalid execution description", 502)
+		http.Error(w, "invalid execution description", http.StatusBadGateway)
 		return
 	}
 	deadline, _ := ctx.Deadline()
@@ -79,7 +79,7 @@ func (p *ProxyHandler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		result, err := p.plugin.Execute(ctx, req, sink)
 		if err != nil || sink.err != nil || result.Validate() != nil || ctx.Err() != nil {
 			if !sink.committed {
-				http.Error(w, "execution failed", 502)
+				http.Error(w, "execution failed", http.StatusBadGateway)
 			}
 			return
 		}
@@ -107,7 +107,7 @@ func (p *ProxyHandler) handleHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(code), code)
 		return
 	}
-	http.Error(w, "all accounts exhausted", 503)
+	http.Error(w, "all accounts exhausted", http.StatusServiceUnavailable)
 }
 
 func devInterface(d execution.Description, kind, path string) (protocol.Interface, bool) {

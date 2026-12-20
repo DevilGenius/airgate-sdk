@@ -52,7 +52,7 @@ func (d Description) Validate() error {
 			if !schemes[schemeKey{e.MeterScheme, e.MeterVersion}] {
 				return fmt.Errorf("template %s: unresolved endpoint meter scheme", t.ID)
 			}
-			if err := e.Interface.Validate(); err != nil {
+			if err := e.Validate(); err != nil {
 				return fmt.Errorf("template %s: %w", t.ID, err)
 			}
 			if seen[e.Interface] {
