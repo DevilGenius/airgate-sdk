@@ -21,6 +21,7 @@ func RequirementsOf(request Request) (Requirements, error) {
 	add("tools", len(request.Tools) > 0)
 	add("tool_choice", request.ToolChoice != nil)
 	add("parallel_tools", request.ParallelToolCalls != nil)
+	add("disable_parallel_tools", request.ParallelToolCalls != nil && !*request.ParallelToolCalls)
 	add("structured_output", len(request.OutputSchema) > 0)
 	add("reasoning", request.Reasoning != nil)
 	add("sampling", request.Sampling != nil)

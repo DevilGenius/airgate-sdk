@@ -60,7 +60,7 @@ func TestRequirementsRetainExplicitFalseAndNestedMedia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Features) != 3 || r.Features[0] != "image" || r.Features[1] != "parallel_tools" || r.Features[2] != "tools" {
+	if len(r.Features) != 4 || r.Features[0] != "disable_parallel_tools" || r.Features[1] != "image" || r.Features[2] != "parallel_tools" || r.Features[3] != "tools" {
 		t.Fatalf("%+v", r)
 	}
 	if r.InputTokens != nil || r.MaxOutputTokens != nil {
